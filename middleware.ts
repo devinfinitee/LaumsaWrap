@@ -27,7 +27,7 @@ async function hasSessionToken(token: string | undefined): Promise<boolean> {
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const isLogin = path === "/admin/login";
+  const isAuthPage = path === "/admin/login" || path === "/admin/signup";
   const devBypass =
     process.env.NODE_ENV !== "production" &&
     process.env.DEV_ADMIN_BYPASS === "true";
@@ -36,14 +36,14 @@ export async function middleware(request: NextRequest) {
     request.cookies.get(COOKIE_NAME)?.value,
   );
 
-  if (!signedIn && !isLogin && !devBypass) {
+  if (!signedIn && !isAuthPage && !devBypass) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin/login";
     redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (signedIn && isLogin) {
+  if (signedIn && isAuthPage) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin";
     redirectUrl.search = "";

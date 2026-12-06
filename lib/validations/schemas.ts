@@ -150,6 +150,18 @@ export const adminLoginSchema = z.object({
   password: z.string().min(8, "Enter your password"),
 });
 
+/**
+ * Self-service account creation. The page is deliberately unlinked, but a
+ * person who knows the URL only needs an email and a password.
+ */
+export const adminSignupSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(254),
+  password: z
+    .string()
+    .min(10, "Use at least 10 characters")
+    .max(72, "bcrypt accepts up to 72 characters"),
+});
+
 const datetimeInput = z
   .string()
   .trim()
