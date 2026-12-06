@@ -1,0 +1,435 @@
+{
+  "type": [
+    {
+      "id": "body-lg",
+      "family": "Poppins",
+      "letterSpacing": "0px",
+      "lineHeight": "26px",
+      "size": "16px",
+      "weight": 400,
+      "name": "Body LG"
+    },
+    {
+      "weight": 400,
+      "id": "body-md",
+      "size": "14px",
+      "letterSpacing": "0.1px",
+      "family": "Poppins",
+      "name": "Body MD",
+      "lineHeight": "22px"
+    },
+    {
+      "lineHeight": "54px",
+      "id": "display-lg",
+      "size": "48px",
+      "family": "Playfair",
+      "letterSpacing": "-0.75px",
+      "name": "Display LG",
+      "weight": 700
+    },
+    {
+      "letterSpacing": "-0.5px",
+      "lineHeight": "42px",
+      "family": "Playfair",
+      "name": "Headline LG",
+      "size": "36px",
+      "weight": 700,
+      "id": "headline-lg"
+    },
+    {
+      "letterSpacing": "-0.2px",
+      "size": "24px",
+      "family": "Playfair",
+      "lineHeight": "30px",
+      "name": "Headline MD",
+      "id": "headline-md",
+      "weight": 600
+    },
+    {
+      "id": "label-lg",
+      "weight": 600,
+      "letterSpacing": "0.25px",
+      "size": "14px",
+      "lineHeight": "20px",
+      "name": "Label LG",
+      "family": "Poppins"
+    },
+    {
+      "lineHeight": "16px",
+      "size": "12px",
+      "family": "Poppins",
+      "id": "label-sm",
+      "weight": 500,
+      "letterSpacing": "0.3px",
+      "name": "Label SM"
+    },
+    {
+      "letterSpacing": "0.4px",
+      "lineHeight": "16px",
+      "size": "12px",
+      "family": "Spline Sans Mono",
+      "id": "mono-sm",
+      "weight": 500,
+      "name": "Mono SM"
+    },
+    {
+      "weight": 600,
+      "name": "Title LG",
+      "size": "20px",
+      "family": "Poppins",
+      "id": "title-lg",
+      "letterSpacing": "0px",
+      "lineHeight": "28px"
+    },
+    {
+      "letterSpacing": "0px",
+      "name": "Title MD",
+      "weight": 600,
+      "lineHeight": "24px",
+      "family": "Poppins",
+      "id": "title-md",
+      "size": "16px"
+    }
+  ],
+  "colors": [
+    {
+      "role": "background",
+      "name": "Background",
+      "foreground": "#F4DEDB",
+      "id": "background",
+      "value": "#1B1110",
+      "tones": [
+        "#FFF8F7",
+        "#1B1110"
+      ]
+    },
+    {
+      "name": "Error",
+      "role": "error",
+      "tones": [
+        "#BA1A1A",
+        "#FFB4AB"
+      ],
+      "foreground": "#690005",
+      "id": "error",
+      "value": "#FFB4AB"
+    },
+    {
+      "name": "Error Container",
+      "foreground": "#FFDAD6",
+      "role": "error-container",
+      "value": "#93000A",
+      "id": "error-container",
+      "tones": [
+        "#FFDAD6",
+        "#93000A"
+      ]
+    },
+    {
+      "name": "Inverse Primary",
+      "role": "inverse-primary",
+      "tones": [
+        "#FFB2BF",
+        "#904857"
+      ],
+      "id": "inverse-primary",
+      "value": "#904857"
+    },
+    {
+      "foreground": "#3A2D2C",
+      "value": "#F4DEDB",
+      "id": "inverse-surface",
+      "tones": [
+        "#3A2D2C",
+        "#F4DEDB"
+      ],
+      "name": "Inverse Surface",
+      "role": "inverse-surface"
+    },
+    {
+      "value": "#A08C8E",
+      "name": "Outline",
+      "role": "outline",
+      "id": "outline",
+      "tones": [
+        "#857275",
+        "#A08C8E"
+      ]
+    },
+    {
+      "value": "#534345",
+      "id": "outline-variant",
+      "tones": [
+        "#D8C1C3",
+        "#534345"
+      ],
+      "name": "Outline Variant",
+      "role": "outline-variant"
+    },
+    {
+      "name": "Primary",
+      "value": "#FFB2BF",
+      "role": "primary",
+      "foreground": "#571B2A",
+      "id": "primary",
+      "tones": [
+        "#642534",
+        "#FFB2BF"
+      ]
+    },
+    {
+      "value": "#803B4A",
+      "id": "primary-container",
+      "name": "Primary Container",
+      "foreground": "#FFAEBC",
+      "role": "primary-container"
+    },
+    {
+      "id": "secondary",
+      "role": "secondary",
+      "tones": [
+        "#7A564A",
+        "#EBBCAE"
+      ],
+      "name": "Secondary",
+      "foreground": "#46291F",
+      "value": "#EBBCAE"
+    },
+    {
+      "foreground": "#D8AB9D",
+      "role": "secondary-container",
+      "name": "Secondary Container",
+      "tones": [
+        "#FDCDBE",
+        "#603F34"
+      ],
+      "id": "secondary-container",
+      "value": "#603F34"
+    },
+    {
+      "name": "Surface",
+      "foreground": "#F4DEDB",
+      "role": "surface",
+      "value": "#1B1110",
+      "id": "surface",
+      "tones": [
+        "#FFF8F7",
+        "#1B1110"
+      ]
+    },
+    {
+      "name": "Surface Bright",
+      "role": "surface-bright",
+      "tones": [
+        "#FFF8F7",
+        "#443635"
+      ],
+      "id": "surface-bright",
+      "value": "#443635"
+    },
+    {
+      "tones": [
+        "#FFE9E7",
+        "#291D1C"
+      ],
+      "name": "Surface Container",
+      "value": "#291D1C",
+      "role": "surface-container",
+      "id": "surface-container"
+    },
+    {
+      "role": "surface-container-high",
+      "name": "Surface Container High",
+      "tones": [
+        "#FAE3E1",
+        "#342726"
+      ],
+      "id": "surface-container-high",
+      "value": "#342726"
+    },
+    {
+      "tones": [
+        "#F4DEDB",
+        "#3F3230"
+      ],
+      "value": "#3F3230",
+      "id": "surface-container-highest",
+      "name": "Surface Container Highest",
+      "role": "surface-container-highest"
+    },
+    {
+      "tones": [
+        "#FFF0EF",
+        "#241918"
+      ],
+      "id": "surface-container-low",
+      "role": "surface-container-low",
+      "name": "Surface Container Low",
+      "value": "#241918"
+    },
+    {
+      "name": "Surface Container Lowest",
+      "role": "surface-container-lowest",
+      "tones": [
+        "#FFFFFF",
+        "#160C0B"
+      ],
+      "id": "surface-container-lowest",
+      "value": "#160C0B"
+    },
+    {
+      "name": "Surface Dim",
+      "role": "surface-dim",
+      "value": "#1B1110",
+      "tones": [
+        "#EBD5D3",
+        "#1B1110"
+      ],
+      "id": "surface-dim"
+    },
+    {
+      "id": "surface-variant",
+      "value": "#534345",
+      "tones": [
+        "#F5DDDF",
+        "#534345"
+      ],
+      "role": "surface-variant",
+      "name": "Surface Variant",
+      "foreground": "#D8C1C3"
+    },
+    {
+      "foreground": "#3F2E00",
+      "role": "tertiary",
+      "tones": [
+        "#4C3700",
+        "#E4C279"
+      ],
+      "name": "Tertiary",
+      "id": "tertiary",
+      "value": "#E4C279"
+    },
+    {
+      "id": "tertiary-container",
+      "value": "#664E0F",
+      "role": "tertiary-container",
+      "name": "Tertiary Container",
+      "foreground": "#E2C177"
+    },
+    {
+      "role": "burgundy",
+      "id": "burgundy",
+      "name": "Burgundy",
+      "value": "#803B4A"
+    },
+    {
+      "role": "deep-espresso",
+      "name": "Deep Espresso",
+      "id": "deep-espresso",
+      "value": "#291D1C"
+    },
+    {
+      "id": "dusty-rose",
+      "role": "dusty-rose",
+      "value": "#D5A89A",
+      "name": "Dusty Rose"
+    },
+    {
+      "id": "muted-gold",
+      "role": "muted-gold",
+      "value": "#D6B56D",
+      "name": "Muted Gold"
+    },
+    {
+      "id": "warm-cream",
+      "role": "warm-cream",
+      "value": "#F3E9DC",
+      "name": "Warm Cream"
+    }
+  ],
+  "spacing": [
+    {
+      "id": "gutter-lg",
+      "value": "24px",
+      "name": "gutter-lg"
+    },
+    {
+      "name": "gutter-md",
+      "id": "gutter-md",
+      "value": "16px"
+    },
+    {
+      "value": "8px",
+      "id": "gutter-sm",
+      "name": "gutter-sm"
+    },
+    {
+      "name": "gutter-xl",
+      "value": "32px",
+      "id": "gutter-xl"
+    },
+    {
+      "name": "gutter-xs",
+      "id": "gutter-xs",
+      "value": "4px"
+    },
+    {
+      "value": "20px",
+      "id": "page-margin",
+      "name": "page-margin"
+    },
+    {
+      "value": "48px",
+      "id": "section",
+      "name": "section"
+    }
+  ],
+  "radius": [
+    {
+      "value": "10px",
+      "name": "DEFAULT",
+      "id": "DEFAULT"
+    },
+    {
+      "value": "9999px",
+      "name": "full",
+      "id": "full"
+    },
+    {
+      "id": "lg",
+      "name": "lg",
+      "value": "16px"
+    },
+    {
+      "name": "md",
+      "id": "md",
+      "value": "12px"
+    },
+    {
+      "id": "sm",
+      "value": "6px",
+      "name": "sm"
+    },
+    {
+      "id": "xl",
+      "value": "24px",
+      "name": "xl"
+    }
+  ],
+  "surface": {
+    "light": {
+      "background": "#FFF8F7",
+      "foreground": "#241918",
+      "surface": "#FFE9E7",
+      "onSurface": "#534345",
+      "outline": "#D8C1C3"
+    },
+    "dark": {
+      "background": "#1B1110",
+      "outline": "#534345",
+      "surface": "#291D1C",
+      "foreground": "#F4DEDB",
+      "onSurface": "#D8C1C3"
+    }
+  }
+}

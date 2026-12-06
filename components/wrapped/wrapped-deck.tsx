@@ -1,0 +1,807 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LockKeyhole,
+} from "lucide-react";
+import type { WrappedSlide } from "@/types";
+import { Button } from "@/components/ui/button";
+import { cn, truncate } from "@/lib/utils/text";
+
+const GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E\")";
+
+// Brand hexes are explicit so exported cards stay correct regardless of the
+// app's Tailwind theme.
+const BRAND = {
+  burgundy: "#803B4A",
+  rose: "#D5A89A",
+  gold: "#D6B56D",
+  espresso: "#291D1C",
+  cream: "#F3E9DC",
+} as const;
+
+const TONES = {
+  burgundy: {
+    background: BRAND.burgundy,
+    foreground: BRAND.cream,
+    accent: BRAND.gold,
+    muted: "rgba(243,233,220,0.62)",
+  },
+  rose: {
+    background: BRAND.rose,
+    foreground: BRAND.espresso,
+    accent: BRAND.burgundy,
+    muted: "rgba(41,29,28,0.6)",
+  },
+  gold: {
+    background: BRAND.gold,
+    foreground: BRAND.espresso,
+    accent: BRAND.burgundy,
+    muted: "rgba(41,29,28,0.6)",
+  },
+  espresso: {
+    background: BRAND.espresso,
+    foreground: BRAND.cream,
+    accent: BRAND.rose,
+    muted: "rgba(243,233,220,0.55)",
+  },
+} as const;
+
+export function WrappedDeck({
+  slides,
+  participantName,
+  year,
+  association,
+  socialDirector,
+}: {
+  slides: WrappedSlide[];
+  participantName: string;
+  year: number;
+  association: string;
+  socialDirector: string;
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const exportRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [index, setIndex] = useState(0);
+  const [busy, setBusy] = useState<number | "all" | null>(null);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const onScroll = () => {
+      const children = Array.from(scroller.children) as HTMLElement[];
+      if (children.length === 0) return;
+      const center = scroller.scrollLeft + scroller.clientWidth / 2;
+      let nearest = 0;
+      let distance = Number.POSITIVE_INFINITY;
+      children.forEach((child, childIndex) => {
+        const childCenter = child.offsetLeft + child.clientWidth / 2;
+        const next = Math.abs(childCenter - center);
+        if (next < distance) {
+          distance = next;
+          nearest = childIndex;
+        }
+      });
+      setIndex(nearest);
+    };
+
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function scrollTo(nextIndex: number) {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const clamped = Math.max(0, Math.min(slides.length - 1, nextIndex));
+    const children = scroller.children[clamped] as HTMLElement | undefined;
+    if (!children) return;
+    scroller.scrollTo({
+      left: children.offsetLeft - (scroller.clientWidth - children.clientWidth) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+
+  async function downloadSlide(slideIndex: number) {
+    const node = exportRefs.current[slideIndex];
+    if (!node) return;
+    setBusy(slideIndex);
+    try {
+      await document.fonts.ready;
+      const { toPng } = await import("html-to-image");
+      const dataUrl = await toPng(node, {
+        width: 1080,
+        height: 1920,
+        pixelRatio: 1,
+        cacheBust: true,
+        backgroundColor: slideBackground(slides[slideIndex]!),
+      });
+      const anchor = document.createElement("a");
+      anchor.href = dataUrl;
+      anchor.download = `friendship-wrapped-${year}-${slideIndex + 1}.png`;
+      anchor.click();
+    } catch (error) {
+      console.error("Card export failed", error);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function downloadAll() {
+    setBusy("all");
+    for (let slideIndex = 0; slideIndex < slides.length; slideIndex += 1) {
+      const node = exportRefs.current[slideIndex];
+      if (!node) continue;
+      try {
+        await document.fonts.ready;
+        const { toPng } = await import("html-to-image");
+        const dataUrl = await toPng(node, {
+          width: 1080,
+          height: 1920,
+          pixelRatio: 1,
+          cacheBust: true,
+          backgroundColor: slideBackground(slides[slideIndex]!),
+        });
+        const anchor = document.createElement("a");
+        anchor.href = dataUrl;
+        anchor.download = `friendship-wrapped-${year}-${slideIndex + 1}.png`;
+        anchor.click();
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+      } catch (error) {
+        console.error("Card export failed", error);
+      }
+    }
+    setBusy(null);
+  }
+
+  const active = slides[index];
+
+  return (
+    <div>
+      <div
+        className="grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${slides.length}, minmax(0, 1fr))` }}
+        role="tablist"
+        aria-label="Wrapped slides"
+      >
+        {slides.map((slide, slideIndex) => (
+          <button
+            key={`${slide.kind}-${slideIndex}`}
+            type="button"
+            role="tab"
+            aria-selected={slideIndex === index}
+            aria-label={`Go to slide ${slideIndex + 1}: ${slideName(slide)}`}
+            onClick={() => scrollTo(slideIndex)}
+            className={cn(
+              "h-1.5 rounded-full transition-colors",
+              slideIndex === index
+                ? "bg-primary"
+                : slideIndex < index
+                  ? "bg-primary/40"
+                  : "bg-surface-container-highest",
+            )}
+          />
+        ))}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-on-surface-variant">
+          <span className="tabular-nums">
+            Slide {index + 1} of {slides.length}
+          </span>
+          <span aria-hidden className="mx-1.5 text-on-surface-variant/50">
+            ·
+          </span>
+          <span className="text-primary">
+            {active ? slideName(active) : "Cover"}
+          </span>
+        </p>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-on-secondary-container">
+          <LockKeyhole className="size-3" aria-hidden />
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em]">
+            Private
+          </span>
+        </span>
+      </div>
+
+      <div
+        ref={scrollerRef}
+        className="deck mt-4 flex snap-x gap-4 overflow-x-auto pb-4"
+        aria-label="Your Wrapped cards"
+      >
+        {slides.map((slide, slideIndex) => (
+          <div
+            key={`${slide.kind}-${slideIndex}`}
+            className="w-[82%] shrink-0 snap-center sm:w-[320px]"
+          >
+            <SlidePreview slide={slide} year={year} />
+            <div className="mt-3 flex items-center justify-between px-1">
+              <p className="text-[11px] text-on-surface-variant">
+                {slideName(slide)} · {slideIndex + 1} of {slides.length}
+              </p>
+              <button
+                type="button"
+                onClick={() => void downloadSlide(slideIndex)}
+                disabled={busy !== null}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                <Download className="size-3.5" aria-hidden />
+                {busy === slideIndex ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <Button
+          variant="secondary"
+          onClick={() => scrollTo(index - 1)}
+          disabled={index === 0}
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+          Previous
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => scrollTo(index + 1)}
+          disabled={index === slides.length - 1}
+        >
+          Next slide
+          <ChevronRight className="size-4" aria-hidden />
+        </Button>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-3">
+        <Button
+          onClick={() => void downloadSlide(index)}
+          disabled={busy !== null}
+        >
+          <Download className="size-4" aria-hidden />
+          {busy === index ? "Saving…" : "Save this card"}
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => void downloadAll()}
+          disabled={busy !== null}
+        >
+          <Download className="size-4" aria-hidden />
+          {busy === "all" ? "Saving all…" : `Save all ${slides.length} cards`}
+        </Button>
+      </div>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-on-surface-variant">
+        Cards export at 1080 × 1920, the size of a story. Share the image, not
+        this page link. Your browser may ask permission for multiple downloads.
+      </p>
+
+      <div
+        aria-hidden
+        className="pointer-events-none fixed left-[-12000px] top-0"
+      >
+        {slides.map((slide, slideIndex) => (
+          <div
+            key={`export-${slideIndex}`}
+            ref={(node) => {
+              exportRefs.current[slideIndex] = node;
+            }}
+          >
+            <WrappedSlideCard
+              slide={slide}
+              year={year}
+              association={association}
+              socialDirector={socialDirector}
+              participantName={participantName}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SlidePreview({
+  slide,
+  year,
+}: {
+  slide: WrappedSlide;
+  year: number;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.3);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const update = () => setScale(element.clientWidth / 1080);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full overflow-hidden rounded-xl border border-outline-variant shadow-[0_24px_60px_-30px_rgba(41,29,28,0.45)]"
+      style={{ aspectRatio: "9 / 16", background: slideBackground(slide) }}
+    >
+      <div
+        style={{
+          width: 1080,
+          height: 1920,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+      >
+        <WrappedSlideCard
+          slide={slide}
+          year={year}
+          association=""
+          socialDirector=""
+          participantName=""
+          bare
+        />
+      </div>
+    </div>
+  );
+}
+
+export function WrappedSlideCard({
+  slide,
+  year,
+  association,
+  socialDirector,
+  participantName,
+  bare = false,
+}: {
+  slide: WrappedSlide;
+  year: number;
+  association: string;
+  socialDirector: string;
+  participantName: string;
+  bare?: boolean;
+}) {
+  const tone =
+    slide.kind === "award" ? TONES[slide.tone] : TONES.espresso;
+  const palette =
+    slide.kind === "appreciation"
+      ? { ...TONES.rose, background: BRAND.cream, foreground: BRAND.espresso }
+      : tone;
+
+  const body = (() => {
+    if (slide.kind === "cover") {
+      return (
+        <>
+          <div>
+            <p
+              style={{
+                fontSize: 26,
+                letterSpacing: "0.22em",
+                textTransform: "uppercase",
+                color: palette.accent,
+              }}
+            >
+              {slide.association || association} · {slide.year || year}
+            </p>
+          </div>
+
+          <div>
+            <p
+              style={{
+                fontSize: 30,
+                letterSpacing: "0.24em",
+                textTransform: "uppercase",
+                color: palette.muted,
+              }}
+            >
+              Friendship Wrapped
+            </p>
+            <p
+              className="font-display"
+              style={{
+                fontSize: 260,
+                lineHeight: 0.82,
+                letterSpacing: "-0.06em",
+                marginTop: 16,
+              }}
+            >
+              {slide.year || year}
+            </p>
+            <p
+              className="font-display"
+              style={{
+                fontSize: 56,
+                fontStyle: "italic",
+                lineHeight: 1.05,
+                marginTop: 24,
+                color: palette.accent,
+              }}
+            >
+              your year, in people
+            </p>
+          </div>
+
+          <div>
+            <div
+              style={{
+                height: 2,
+                width: 120,
+                background: palette.accent,
+                opacity: 0.7,
+                marginBottom: 22,
+              }}
+            />
+            <p style={{ fontSize: 36, fontWeight: 500 }}>
+              Made for {firstNameOf(slide.name)}
+            </p>
+            <p style={{ fontSize: 23, color: palette.muted, marginTop: 8 }}>
+              {slide.socialDirector || socialDirector}
+            </p>
+          </div>
+        </>
+      );
+    }
+
+    if (slide.kind === "award") {
+      const name = slide.recipientName;
+      const nameSize = name.length > 26 ? 58 : name.length > 18 ? 72 : 92;
+      return (
+        <>
+          <div>
+            <p
+              style={{
+                fontSize: 26,
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                color: palette.muted,
+              }}
+            >
+              {slide.label}
+            </p>
+            <div
+              style={{
+                height: 2,
+                width: 110,
+                background: palette.accent,
+                marginTop: 22,
+              }}
+            />
+          </div>
+
+          <div>
+            <p
+              style={{
+                fontSize: 28,
+                letterSpacing: "0.16em",
+                textTransform: "uppercase",
+                color: palette.accent,
+              }}
+            >
+              Goes to
+            </p>
+            <p
+              className="font-display"
+              style={{
+                fontSize: nameSize,
+                lineHeight: 0.96,
+                letterSpacing: "-0.03em",
+                marginTop: 18,
+              }}
+            >
+              {name}
+            </p>
+
+            {slide.note ? (
+              <p
+                className="font-display"
+                style={{
+                  fontSize: 34,
+                  fontStyle: "italic",
+                  lineHeight: 1.3,
+                  marginTop: 32,
+                  color: palette.muted,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 5,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                &ldquo;{slide.note}&rdquo;
+              </p>
+            ) : null}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              fontSize: 22,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              color: palette.muted,
+            }}
+          >
+            <span>Friendship Wrapped {year}</span>
+            <span style={{ color: palette.accent }}>Named by a friend</span>
+          </div>
+        </>
+      );
+    }
+
+    if (slide.kind === "appreciation") {
+      return (
+        <>
+          <div>
+            <p
+              style={{
+                fontSize: 24,
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                color: palette.accent,
+              }}
+            >
+              Someone wrote this about you
+            </p>
+          </div>
+
+          <div>
+            <p
+              className="font-display"
+              style={{
+                fontSize: 160,
+                lineHeight: 0.6,
+                color: palette.accent,
+                opacity: 0.7,
+              }}
+            >
+              &ldquo;
+            </p>
+            <p
+              className="font-display"
+              style={{
+                fontSize: 48,
+                lineHeight: 1.28,
+                marginTop: 24,
+                display: "-webkit-box",
+                WebkitLineClamp: 8,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+              }}
+            >
+              {truncate(slide.body, 260)}
+            </p>
+            <p
+              style={{
+                fontSize: 28,
+                marginTop: 32,
+                color: palette.muted,
+              }}
+            >
+              {slide.from ? `From ${slide.from}` : "From someone who meant it"}
+            </p>
+          </div>
+
+          <div
+            style={{
+              fontSize: 22,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              color: palette.muted,
+            }}
+          >
+            Friendship Wrapped {year} · {association}
+          </div>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <div>
+          <p
+            style={{
+              fontSize: 24,
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+              color: palette.accent,
+            }}
+          >
+            {association} · {year}
+          </p>
+        </div>
+
+        <div>
+          <p
+            className="font-display"
+            style={{
+              fontSize: 84,
+              lineHeight: 1.02,
+              letterSpacing: "-0.03em",
+            }}
+          >
+            More people should hear they mattered.
+          </p>
+          <p
+            className="font-display"
+            style={{
+              fontSize: 38,
+              fontStyle: "italic",
+              color: palette.accent,
+              marginTop: 26,
+            }}
+          >
+            That was the whole point.
+          </p>
+        </div>
+
+        <div>
+          <div
+            style={{
+              height: 2,
+              width: 120,
+              background: palette.accent,
+              opacity: 0.7,
+              marginBottom: 22,
+            }}
+          />
+          <p style={{ fontSize: 24, color: palette.muted }}>
+            {participantName ? `For ${firstNameOf(participantName)} · ` : ""}
+            {socialDirector || ""}
+          </p>
+        </div>
+      </>
+    );
+  })();
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: bare ? 1080 : "100%",
+        height: 1920,
+        background: palette.background,
+        color: palette.foreground,
+        overflow: "hidden",
+      }}
+    >
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: GRAIN,
+          opacity: 0.08,
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <div
+          aria-hidden
+          style={{
+            position: "relative",
+            height: 150,
+            flexShrink: 0,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: -60,
+              top: -70,
+              height: 220,
+              width: 560,
+              background: BRAND.burgundy,
+              transform: "rotate(-10deg)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              right: 0,
+              top: -40,
+              height: 180,
+              width: 440,
+              background: BRAND.rose,
+              transform: "rotate(10deg)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: "33%",
+              top: 20,
+              height: 70,
+              width: 320,
+              background: BRAND.gold,
+              transform: "rotate(-6deg)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 40,
+              background: palette.background,
+            }}
+          />
+        </div>
+
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: 24,
+            padding: "36px 80px 32px",
+          }}
+        >
+          {body}
+        </div>
+
+        <div style={{ flexShrink: 0 }}>
+          <div style={{ display: "flex", height: 16 }} aria-hidden>
+            <div style={{ width: "33.33%", background: BRAND.burgundy }} />
+            <div style={{ width: "33.33%", background: BRAND.rose }} />
+            <div style={{ width: "33.33%", background: BRAND.gold }} />
+          </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 24,
+              padding: "24px 80px",
+              fontSize: 21,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: palette.muted,
+            }}
+          >
+            <span>
+              {association || "Friendship Wrapped"} · {year}
+            </span>
+            <span style={{ color: palette.accent }}>Wrapped {year}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function slideBackground(slide: WrappedSlide): string {
+  if (slide.kind === "appreciation") return BRAND.cream;
+  if (slide.kind === "award") return TONES[slide.tone].background;
+  return TONES.espresso.background;
+}
+
+function slideName(slide: WrappedSlide): string {
+  if (slide.kind === "cover") return "Cover";
+  if (slide.kind === "closing") return "Closing";
+  if (slide.kind === "appreciation") return "Appreciation";
+  return slide.label;
+}
+
+function firstNameOf(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}

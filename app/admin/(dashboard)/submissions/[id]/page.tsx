@@ -1,0 +1,160 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { AdminPageHeader, Panel } from "@/components/admin/ui";
+import { SubmissionFlagControl } from "@/components/admin/submission-flag-control";
+import { StatusBadge } from "@/components/ui/badge";
+import { requireAdminPage } from "@/lib/auth";
+import { getSubmissionDetail } from "@/lib/data/admin";
+import { formatCampaignDate } from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Submission detail" };
+
+export default async function SubmissionDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await requireAdminPage();
+  const { id } = await params;
+  const submission = await getSubmissionDetail(id);
+
+  if (!submission) notFound();
+
+  return (
+    <div className="space-y-6">
+      <Link
+        href="/admin/submissions"
+        className="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-on-surface"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden />
+        All submissions
+      </Link>
+
+      <AdminPageHeader
+        title={submission.profile?.full_name ?? "Unknown participant"}
+        description={`Submitted ${formatCampaignDate(submission.submitted_at)} · ${submission.profile?.level_label ?? "Level unknown"}`}
+        actions={<StatusBadge status={submission.status} />}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <Panel
+          title={`Nominations (${submission.nominations.length})`}
+          description="Private. These do not appear publicly unless an admin promotes one deliberately."
+        >
+          {submission.nominations.length === 0 ? (
+            <p className="text-[13px] text-on-surface-variant">
+              This submission has no nominations.
+            </p>
+          ) : (
+            <ul className="divide-y divide-outline-variant">
+              {submission.nominations.map((nomination) => (
+                <li key={nomination.id} className="py-3.5 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-on-surface-variant">
+                      {nomination.category_name}
+                    </p>
+                    <StatusBadge status={nomination.status} />
+                  </div>
+                  <p className="mt-1 font-display text-lg font-medium">
+                    {nomination.recipient_name}
+                    {nomination.recipient_level ? (
+                      <span className="ml-2 text-[12px] font-normal text-on-surface-variant">
+                        {nomination.recipient_level}
+                      </span>
+                    ) : null}
+                  </p>
+                  {nomination.note ? (
+                    <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant">
+                      “{nomination.note}”
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[12px] italic text-on-surface-variant">
+                      No note left.
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <div className="space-y-4">
+          <Panel title="Participant">
+            <dl className="space-y-2.5 text-[13px]">
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Name</dt>
+                <dd className="text-right font-medium">
+                  {submission.profile?.full_name ?? "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Student ID</dt>
+                <dd className="text-right">{submission.profile?.student_id ?? "—"}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Email</dt>
+                <dd className="break-all text-right">
+                  {submission.profile?.email ?? "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Level</dt>
+                <dd className="text-right">
+                  {submission.profile?.level_label ?? "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Directory</dt>
+                <dd className="text-right">
+                  {submission.profile?.is_directory_listed ? "Listed" : "Hidden"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-on-surface-variant">Submission ID</dt>
+                <dd className="break-all text-right font-mono text-[11px]">
+                  {submission.id}
+                </dd>
+              </div>
+            </dl>
+          </Panel>
+
+          <Panel title="Review">
+            <p className="mb-3 text-[12px] leading-relaxed text-on-surface-variant">
+              Flagging keeps the entry valid but marks it for a second look. It
+              does not delete anything.
+            </p>
+            <SubmissionFlagControl
+              submissionId={submission.id}
+              flagged={submission.status === "flagged"}
+              note={submission.review_note}
+            />
+          </Panel>
+
+          <Panel title="Technical">
+            <dl className="space-y-2 text-[12px]">
+              <div>
+                <dt className="text-on-surface-variant">IP hash</dt>
+                <dd className="break-all font-mono text-[10.5px] text-on-surface-variant">
+                  {submission.ip_hash ?? "not recorded"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-variant">User agent</dt>
+                <dd className="break-words text-on-surface-variant">
+                  {submission.user_agent ?? "not recorded"}
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-[11px] leading-relaxed text-on-surface-variant">
+              Used only for abuse checks. Raw IP addresses are never stored.
+            </p>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

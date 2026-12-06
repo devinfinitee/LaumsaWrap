@@ -1,0 +1,513 @@
+{
+  "displayName": "Friendship Wrapped 2026 - Design System",
+  "assetId": null,
+  "tokens": {
+    "type": [
+      {
+        "id": "body-lg",
+        "family": "Poppins",
+        "letterSpacing": "0px",
+        "lineHeight": "26px",
+        "size": "16px",
+        "weight": 400,
+        "name": "Body LG"
+      },
+      {
+        "weight": 400,
+        "id": "body-md",
+        "size": "14px",
+        "letterSpacing": "0.1px",
+        "family": "Poppins",
+        "name": "Body MD",
+        "lineHeight": "22px"
+      },
+      {
+        "lineHeight": "54px",
+        "id": "display-lg",
+        "size": "48px",
+        "family": "Playfair",
+        "letterSpacing": "-0.75px",
+        "name": "Display LG",
+        "weight": 700
+      },
+      {
+        "letterSpacing": "-0.5px",
+        "lineHeight": "42px",
+        "family": "Playfair",
+        "name": "Headline LG",
+        "size": "36px",
+        "weight": 700,
+        "id": "headline-lg"
+      },
+      {
+        "letterSpacing": "-0.2px",
+        "size": "24px",
+        "family": "Playfair",
+        "lineHeight": "30px",
+        "name": "Headline MD",
+        "id": "headline-md",
+        "weight": 600
+      },
+      {
+        "id": "label-lg",
+        "weight": 600,
+        "letterSpacing": "0.25px",
+        "size": "14px",
+        "lineHeight": "20px",
+        "name": "Label LG",
+        "family": "Poppins"
+      },
+      {
+        "lineHeight": "16px",
+        "size": "12px",
+        "family": "Poppins",
+        "id": "label-sm",
+        "weight": 500,
+        "letterSpacing": "0.3px",
+        "name": "Label SM"
+      },
+      {
+        "letterSpacing": "0.4px",
+        "lineHeight": "16px",
+        "size": "12px",
+        "family": "Spline Sans Mono",
+        "id": "mono-sm",
+        "weight": 500,
+        "name": "Mono SM"
+      },
+      {
+        "weight": 600,
+        "name": "Title LG",
+        "size": "20px",
+        "family": "Poppins",
+        "id": "title-lg",
+        "letterSpacing": "0px",
+        "lineHeight": "28px"
+      },
+      {
+        "letterSpacing": "0px",
+        "name": "Title MD",
+        "weight": 600,
+        "lineHeight": "24px",
+        "family": "Poppins",
+        "id": "title-md",
+        "size": "16px"
+      }
+    ],
+    "colors": [
+      {
+        "role": "background",
+        "name": "Background",
+        "foreground": "#F4DEDB",
+        "id": "background",
+        "value": "#1B1110",
+        "tones": [
+          "#FFF8F7",
+          "#1B1110"
+        ]
+      },
+      {
+        "name": "Error",
+        "role": "error",
+        "tones": [
+          "#BA1A1A",
+          "#FFB4AB"
+        ],
+        "foreground": "#690005",
+        "id": "error",
+        "value": "#FFB4AB"
+      },
+      {
+        "name": "Error Container",
+        "foreground": "#FFDAD6",
+        "role": "error-container",
+        "value": "#93000A",
+        "id": "error-container",
+        "tones": [
+          "#FFDAD6",
+          "#93000A"
+        ]
+      },
+      {
+        "name": "Inverse Primary",
+        "role": "inverse-primary",
+        "tones": [
+          "#FFB2BF",
+          "#904857"
+        ],
+        "id": "inverse-primary",
+        "value": "#904857"
+      },
+      {
+        "foreground": "#3A2D2C",
+        "value": "#F4DEDB",
+        "id": "inverse-surface",
+        "tones": [
+          "#3A2D2C",
+          "#F4DEDB"
+        ],
+        "name": "Inverse Surface",
+        "role": "inverse-surface"
+      },
+      {
+        "value": "#A08C8E",
+        "name": "Outline",
+        "role": "outline",
+        "id": "outline",
+        "tones": [
+          "#857275",
+          "#A08C8E"
+        ]
+      },
+      {
+        "value": "#534345",
+        "id": "outline-variant",
+        "tones": [
+          "#D8C1C3",
+          "#534345"
+        ],
+        "name": "Outline Variant",
+        "role": "outline-variant"
+      },
+      {
+        "name": "Primary",
+        "value": "#FFB2BF",
+        "role": "primary",
+        "foreground": "#571B2A",
+        "id": "primary",
+        "tones": [
+          "#642534",
+          "#FFB2BF"
+        ]
+      },
+      {
+        "value": "#803B4A",
+        "id": "primary-container",
+        "name": "Primary Container",
+        "foreground": "#FFAEBC",
+        "role": "primary-container"
+      },
+      {
+        "id": "secondary",
+        "role": "secondary",
+        "tones": [
+          "#7A564A",
+          "#EBBCAE"
+        ],
+        "name": "Secondary",
+        "foreground": "#46291F",
+        "value": "#EBBCAE"
+      },
+      {
+        "foreground": "#D8AB9D",
+        "role": "secondary-container",
+        "name": "Secondary Container",
+        "tones": [
+          "#FDCDBE",
+          "#603F34"
+        ],
+        "id": "secondary-container",
+        "value": "#603F34"
+      },
+      {
+        "name": "Surface",
+        "foreground": "#F4DEDB",
+        "role": "surface",
+        "value": "#1B1110",
+        "id": "surface",
+        "tones": [
+          "#FFF8F7",
+          "#1B1110"
+        ]
+      },
+      {
+        "name": "Surface Bright",
+        "role": "surface-bright",
+        "tones": [
+          "#FFF8F7",
+          "#443635"
+        ],
+        "id": "surface-bright",
+        "value": "#443635"
+      },
+      {
+        "tones": [
+          "#FFE9E7",
+          "#291D1C"
+        ],
+        "name": "Surface Container",
+        "value": "#291D1C",
+        "role": "surface-container",
+        "id": "surface-container"
+      },
+      {
+        "role": "surface-container-high",
+        "name": "Surface Container High",
+        "tones": [
+          "#FAE3E1",
+          "#342726"
+        ],
+        "id": "surface-container-high",
+        "value": "#342726"
+      },
+      {
+        "tones": [
+          "#F4DEDB",
+          "#3F3230"
+        ],
+        "value": "#3F3230",
+        "id": "surface-container-highest",
+        "name": "Surface Container Highest",
+        "role": "surface-container-highest"
+      },
+      {
+        "tones": [
+          "#FFF0EF",
+          "#241918"
+        ],
+        "id": "surface-container-low",
+        "role": "surface-container-low",
+        "name": "Surface Container Low",
+        "value": "#241918"
+      },
+      {
+        "name": "Surface Container Lowest",
+        "role": "surface-container-lowest",
+        "tones": [
+          "#FFFFFF",
+          "#160C0B"
+        ],
+        "id": "surface-container-lowest",
+        "value": "#160C0B"
+      },
+      {
+        "name": "Surface Dim",
+        "role": "surface-dim",
+        "value": "#1B1110",
+        "tones": [
+          "#EBD5D3",
+          "#1B1110"
+        ],
+        "id": "surface-dim"
+      },
+      {
+        "id": "surface-variant",
+        "value": "#534345",
+        "tones": [
+          "#F5DDDF",
+          "#534345"
+        ],
+        "role": "surface-variant",
+        "name": "Surface Variant",
+        "foreground": "#D8C1C3"
+      },
+      {
+        "foreground": "#3F2E00",
+        "role": "tertiary",
+        "tones": [
+          "#4C3700",
+          "#E4C279"
+        ],
+        "name": "Tertiary",
+        "id": "tertiary",
+        "value": "#E4C279"
+      },
+      {
+        "id": "tertiary-container",
+        "value": "#664E0F",
+        "role": "tertiary-container",
+        "name": "Tertiary Container",
+        "foreground": "#E2C177"
+      },
+      {
+        "role": "burgundy",
+        "id": "burgundy",
+        "name": "Burgundy",
+        "value": "#803B4A"
+      },
+      {
+        "role": "deep-espresso",
+        "name": "Deep Espresso",
+        "id": "deep-espresso",
+        "value": "#291D1C"
+      },
+      {
+        "id": "dusty-rose",
+        "role": "dusty-rose",
+        "value": "#D5A89A",
+        "name": "Dusty Rose"
+      },
+      {
+        "id": "muted-gold",
+        "role": "muted-gold",
+        "value": "#D6B56D",
+        "name": "Muted Gold"
+      },
+      {
+        "id": "warm-cream",
+        "role": "warm-cream",
+        "value": "#F3E9DC",
+        "name": "Warm Cream"
+      }
+    ],
+    "spacing": [
+      {
+        "id": "gutter-lg",
+        "value": "24px",
+        "name": "gutter-lg"
+      },
+      {
+        "name": "gutter-md",
+        "id": "gutter-md",
+        "value": "16px"
+      },
+      {
+        "value": "8px",
+        "id": "gutter-sm",
+        "name": "gutter-sm"
+      },
+      {
+        "name": "gutter-xl",
+        "value": "32px",
+        "id": "gutter-xl"
+      },
+      {
+        "name": "gutter-xs",
+        "id": "gutter-xs",
+        "value": "4px"
+      },
+      {
+        "value": "20px",
+        "id": "page-margin",
+        "name": "page-margin"
+      },
+      {
+        "value": "48px",
+        "id": "section",
+        "name": "section"
+      }
+    ],
+    "radius": [
+      {
+        "value": "10px",
+        "name": "DEFAULT",
+        "id": "DEFAULT"
+      },
+      {
+        "value": "9999px",
+        "name": "full",
+        "id": "full"
+      },
+      {
+        "id": "lg",
+        "name": "lg",
+        "value": "16px"
+      },
+      {
+        "name": "md",
+        "id": "md",
+        "value": "12px"
+      },
+      {
+        "id": "sm",
+        "value": "6px",
+        "name": "sm"
+      },
+      {
+        "id": "xl",
+        "value": "24px",
+        "name": "xl"
+      }
+    ],
+    "surface": {
+      "light": {
+        "background": "#FFF8F7",
+        "foreground": "#241918",
+        "surface": "#FFE9E7",
+        "onSurface": "#534345",
+        "outline": "#D8C1C3"
+      },
+      "dark": {
+        "background": "#1B1110",
+        "outline": "#534345",
+        "surface": "#291D1C",
+        "foreground": "#F4DEDB",
+        "onSurface": "#D8C1C3"
+      }
+    }
+  },
+  "components": [
+    {
+      "filePath": "components/accordion.html",
+      "name": "Accordion",
+      "category": "Components",
+      "id": "accordion",
+      "variants": [
+        {
+          "html": "<div class=\"max-w-xl\">\n      <!-- COMPONENT: accordion-single -->\n      <details\n        data-component-id=\"accordion-single\"\n        data-component-type=\"accordion\"\n        data-component-variant=\"single\"\n        class=\"group rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-4\"\n      >\n        <summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\">\n          <span class=\"font-title text-title-md\" data-design-text-token=\"title-md\">Are my questionnaire nominations public?</span>\n          <span class=\"material-symbols-outlined text-light-on-surface-variant transition-transform duration-state-change group-open:rotate-180\" aria-hidden=\"true\">expand_more</span>\n        </summary>\n        <div class=\"pt-3\">\n          <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n            No. Personal questionnaire nominations stay private and power only your own Wrapped cards unless you separately submit a public award nomination.\n          </p>\n        </div>\n      </details>\n    </div>",
+          "name": "Single"
+        },
+        {
+          "html": "<div class=\"max-w-xl\">\n      <!-- COMPONENT: accordion-group -->\n      <div\n        data-component-id=\"accordion-group\"\n        data-component-type=\"accordion\"\n        data-component-variant=\"group\"\n        class=\"flex flex-col divide-y divide-light-outline-variant rounded-lg border border-light-outline-variant bg-light-surface-container-lowest\"\n      >\n        <details class=\"group p-4\" open>\n          <summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\">\n            <span class=\"font-title text-title-md\" data-design-text-token=\"title-md\">How long does it take to complete?</span>\n            <span class=\"material-symbols-outlined text-light-on-surface-variant transition-transform duration-state-change group-open:rotate-180\" aria-hidden=\"true\">expand_more</span>\n          </summary>\n          <div class=\"pt-3\">\n            <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n              About 3 to 5 minutes. Optional categories can be skipped at any time.\n            </p>\n          </div>\n        </details>\n        <details class=\"group p-4\">\n          <summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\">\n            <span class=\"font-title text-title-md\" data-design-text-token=\"title-md\">When do Wrapped cards unlock?</span>\n            <span class=\"material-symbols-outlined text-light-on-surface-variant transition-transform duration-state-change group-open:rotate-180\" aria-hidden=\"true\">expand_more</span>\n          </summary>\n          <div class=\"pt-3\">\n            <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n              Personalised story cards are generated immediately after your submission is confirmed.\n            </p>\n          </div>\n        </details>\n      </div>\n    </div>",
+          "name": "Group"
+        }
+      ]
+    },
+    {
+      "filePath": "components/badge.html",
+      "variants": [
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: badge-status -->\n      <span\n        data-component-id=\"badge-status\"\n        data-component-type=\"badge\"\n        data-component-variant=\"status\"\n        role=\"status\"\n        class=\"inline-flex items-center gap-1.5 rounded-full bg-light-secondary-container px-3 py-1 text-light-on-secondary-container\"\n      >\n        <span class=\"h-1.5 w-1.5 rounded-full bg-light-primary\" aria-hidden=\"true\"></span>\n        <span class=\"font-label text-label-sm\" data-design-text-token=\"label-sm\">Nominations Open</span>\n      </span>\n\n      <!-- COMPONENT: badge-numeric -->\n      <span\n        data-component-id=\"badge-numeric\"\n        data-component-type=\"badge\"\n        data-component-variant=\"numeric\"\n        role=\"status\"\n        class=\"inline-flex items-center justify-center rounded-full bg-light-primary px-2.5 py-0.5 text-light-on-primary tabular-nums\"\n      >\n        <span class=\"font-label text-label-sm\" data-design-text-token=\"label-sm\">12</span>\n      </span>\n    </div>",
+          "name": "Status &amp; Numeric"
+        },
+        {
+          "name": "Dot",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: badge-dot -->\n      <span\n        data-component-id=\"badge-dot\"\n        data-component-type=\"badge\"\n        data-component-variant=\"dot\"\n        role=\"status\"\n        aria-label=\"New announcement\"\n        class=\"inline-block h-2.5 w-2.5 rounded-full bg-light-primary\"\n      >\n      </span>\n    </div>"
+        }
+      ],
+      "name": "Badge",
+      "category": "Feedback",
+      "id": "badge"
+    },
+    {
+      "name": "Button",
+      "category": "Actions",
+      "variants": [
+        {
+          "name": "Primary &amp; Secondary",
+          "html": "<div class=\"flex flex-wrap items-center gap-6\">\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"font-mono text-mono-sm text-light-on-surface-variant\">Default</span>\n        <!-- COMPONENT: button-primary -->\n        <button\n          data-component-id=\"button-primary\"\n          data-component-type=\"button\"\n          data-component-variant=\"primary\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-3.5 text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-burgundy active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n        >\n          <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Create My Friendship Wrapped</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"font-mono text-mono-sm text-light-on-surface-variant\">Disabled</span>\n        <!-- COMPONENT: button-primary-disabled -->\n        <button\n          data-component-id=\"button-primary-disabled\"\n          data-component-type=\"button\"\n          data-component-variant=\"primary\"\n          type=\"button\"\n          disabled\n          class=\"inline-flex items-center justify-center gap-2 rounded-full bg-light-surface-container-highest px-6 py-3.5 text-light-on-surface-variant opacity-60 cursor-not-allowed\"\n        >\n          <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Submissions Closed</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"font-mono text-mono-sm text-light-on-surface-variant\">Secondary</span>\n        <!-- COMPONENT: button-secondary -->\n        <button\n          data-component-id=\"button-secondary\"\n          data-component-type=\"button\"\n          data-component-variant=\"secondary\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-warm-cream px-6 py-3.5 text-deep-espresso transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n        >\n          <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Explore Friendship Awards</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"font-mono text-mono-sm text-light-on-surface-variant\">Tertiary / Ghost</span>\n        <!-- COMPONENT: button-tertiary -->\n        <button\n          data-component-id=\"button-tertiary\"\n          data-component-type=\"button\"\n          data-component-variant=\"tertiary\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-light-primary transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n        >\n          <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Read Privacy Policy</span>\n        </button>\n      </div>\n    </div>"
+        },
+        {
+          "name": "Icon",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: button-icon -->\n      <button\n        data-component-id=\"button-icon\"\n        data-component-type=\"button\"\n        data-component-variant=\"icon\"\n        type=\"button\"\n        aria-label=\"Open menu\"\n        class=\"inline-flex h-11 w-11 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n      >\n        <span class=\"material-symbols-outlined text-title-lg\" aria-hidden=\"true\">menu</span>\n      </button>\n    </div>"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: button-with-icon -->\n      <button\n        data-component-id=\"button-with-icon\"\n        data-component-type=\"button\"\n        data-component-variant=\"with-icon\"\n        type=\"button\"\n        class=\"inline-flex items-center justify-center gap-2.5 rounded-full bg-light-primary px-6 py-3.5 text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-burgundy active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n      >\n        <span class=\"material-symbols-outlined text-title-lg\" aria-hidden=\"true\">auto_awesome</span>\n        <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Create My Friendship Wrapped</span>\n      </button>\n    </div>",
+          "name": "With Icon"
+        }
+      ],
+      "filePath": "components/button.html",
+      "id": "button"
+    },
+    {
+      "category": "Containment",
+      "name": "Card",
+      "variants": [
+        {
+          "html": "<div class=\"grid grid-cols-1 md:grid-cols-2 gap-6\">\n      <!-- COMPONENT: card-elevated -->\n      <article\n        data-component-id=\"card-elevated\"\n        data-component-type=\"card\"\n        data-component-variant=\"elevated\"\n        class=\"flex flex-col gap-3 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-5\"\n      >\n        <header class=\"flex items-start justify-between gap-3\">\n          <div class=\"flex flex-col gap-1\">\n            <h3 class=\"font-title text-title-md text-light-on-surface\" data-design-text-token=\"title-md\">Academic Lifeline</h3>\n            <p class=\"font-mono text-mono-sm text-light-on-surface-variant\" data-design-text-token=\"mono-sm\">PUBLIC AWARD</p>\n          </div>\n          <span class=\"material-symbols-outlined text-light-primary\" aria-hidden=\"true\">school</span>\n        </header>\n        <div>\n          <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n            A classmate who regularly shares notes, explains tough concepts, and pulls you through exam blocks.\n          </p>\n        </div>\n      </article>\n\n      <!-- COMPONENT: card-filled -->\n      <article\n        data-component-id=\"card-filled\"\n        data-component-type=\"card\"\n        data-component-variant=\"filled\"\n        class=\"flex flex-col gap-3 rounded-lg bg-warm-cream p-5\"\n      >\n        <header class=\"flex items-start justify-between gap-3\">\n          <div class=\"flex flex-col gap-1\">\n            <h3 class=\"font-title text-title-md text-deep-espresso\" data-design-text-token=\"title-md\">Human Safe Space</h3>\n            <p class=\"font-mono text-mono-sm text-light-on-surface-variant\" data-design-text-token=\"mono-sm\">PERSONAL PROMPT</p>\n          </div>\n          <span class=\"material-symbols-outlined text-light-primary\" aria-hidden=\"true\">favorite</span>\n        </header>\n        <div>\n          <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n            Someone with whom you feel completely supported after long clinical postings and ward rounds.\n          </p>\n        </div>\n      </article>\n    </div>",
+          "name": "Elevated / Outlined"
+        },
+        {
+          "name": "Action",
+          "html": "<div class=\"max-w-md\">\n      <!-- COMPONENT: card-action -->\n      <article\n        data-component-id=\"card-action\"\n        data-component-type=\"card\"\n        data-component-variant=\"action\"\n        class=\"flex flex-col gap-4 rounded-xl bg-deep-espresso p-6 text-warm-cream\"\n      >\n        <header class=\"flex flex-col gap-1\">\n          <span class=\"font-mono text-mono-sm text-muted-gold\" data-design-text-token=\"mono-sm\">DEC 18, 2026</span>\n          <h3 class=\"font-headline text-headline-md text-warm-cream\" data-design-text-token=\"headline-md\">Nominations close soon</h3>\n        </header>\n        <div>\n          <p class=\"font-body text-body-md text-dusty-rose\" data-design-text-token=\"body-md\">\n            Complete your 3-minute Friendship Wrapped questionnaire before midnight to receive your personalised story cards.\n          </p>\n        </div>\n        <footer class=\"pt-1\">\n          <button\n            type=\"button\"\n            class=\"inline-flex items-center gap-2 rounded-full bg-warm-cream px-5 py-2.5 text-deep-espresso transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest\"\n          >\n            <span class=\"font-label text-label-lg\" data-design-text-token=\"label-lg\">Start Questionnaire</span>\n            <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">arrow_forward</span>\n          </button>\n        </footer>\n      </article>\n    </div>"
+        },
+        {
+          "html": "<div class=\"grid grid-cols-1 md:grid-cols-2 gap-6\">\n      <!-- COMPONENT: card-interactive -->\n      <a\n        href=\"#awards\"\n        data-component-id=\"card-interactive\"\n        data-component-type=\"card\"\n        data-component-variant=\"interactive\"\n        class=\"group flex flex-col gap-3 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-5 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary\"\n      >\n        <header class=\"flex items-center justify-between gap-3\">\n          <h3 class=\"font-title text-title-md text-light-on-surface\" data-design-text-token=\"title-md\">Friend of the Year</h3>\n          <span class=\"material-symbols-outlined text-light-primary transition-transform duration-state-change group-hover:translate-x-0.5\" aria-hidden=\"true\">arrow_forward</span>\n        </header>\n        <div>\n          <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n            A person who made a meaningful difference in your year.\n          </p>\n        </div>\n      </a>\n\n      <!-- COMPONENT: card-interactive-2 -->\n      <div\n        role=\"button\"\n        tabindex=\"0\"\n        data-component-id=\"card-interactive-2\"\n        data-component-type=\"card\"\n        data-component-variant=\"interactive\"\n        class=\"flex flex-col gap-3 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-5 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary cursor-pointer\"\n      >\n        <header class=\"flex items-center justify-between gap-3\">\n          <h3 class=\"font-title text-title-md text-light-on-surface\" data-design-text-token=\"title-md\">Posting Companion</h3>\n          <span class=\"material-symbols-outlined text-light-primary\" aria-hidden=\"true\">stethoscope</span>\n        </header>\n        <div>\n          <p class=\"font-body text-body-md text-light-on-surface-variant\" data-design-text-token=\"body-md\">\n            Someone who makes clinical postings more enjoyable.\n          </p>\n        </div>\n      </div>\n    </div>",
+          "name": "Interactive"
+        }
+      ],
+      "id": "card",
+      "filePath": "components/card.html"
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/*
+  Keep Tailwind's source scanner out of vendored design references, raw photo
+  drops and browser caches. Without this it walks 20 MB+ of unrelated files on
+  every rebuild.
+*/
+@source not "../stitch";
+@source not "../qa";
+@source not "../.browser";
+@source not "../.playwright-mcp";
+@source not "../hero_campus_friends_photo";
+@source not "../wrapped_story_cards_preview_photo";
+
+
+/*
+  Friendship Wrapped 2026 — Stitch design system.
+  Canvas is #FFF8F7, primary action is #642534, type is Playfair + Poppins +
+  Spline Sans Mono. The legacy token names (espresso, burgundy, cream, paper)
+  are kept and remapped so every screen picks up the new palette in one place.
+*/
+@theme {
+  --color-espresso: #291d1c;
+  --color-espresso-soft: #3a2d2c;
+  --color-burgundy: #642534;
+  --color-burgundy-deep: #4f1c28;
+  --color-rose: #d5a89a;
+  --color-cream: #fff8f7;
+  --color-cream-deep: #f3e9dc;
+  --color-paper: #ffffff;
+  --color-gold: #d6b56d;
+  --color-gold-deep: #a8863f;
+
+  --color-primary: #642534;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #803b4a;
+  --color-on-primary-container: #ffaebc;
+  --color-secondary: #7a564a;
+  --color-secondary-container: #fdcdbe;
+  --color-on-secondary-container: #795549;
+  --color-tertiary: #4c3700;
+  --color-tertiary-container: #664e0f;
+  --color-on-tertiary-container: #e2c177;
+  --color-warm-cream: #f3e9dc;
+  --color-deep-espresso: #291d1c;
+
+  --color-surface: #fff8f7;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fff0ef;
+  --color-surface-container: #ffe9e7;
+  --color-surface-container-high: #fae3e1;
+  --color-surface-container-highest: #f4dedb;
+  --color-on-surface: #241918;
+  --color-on-surface-variant: #534345;
+  --color-outline: #857275;
+  --color-outline-variant: #d8c1c3;
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --font-display: "Playfair Display", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-card: 1rem;
+  --animate-marquee: marquee 44s linear infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --hairline: color-mix(in srgb, #291d1c 12%, transparent);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-surface font-sans text-on-surface antialiased;
+    font-feature-settings: "ss01" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-primary);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Fine paper grain used on dark campaign surfaces. Kept subtle. */
+  .grain {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em];
+  }
+
+  .deck {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .deck::-webkit-scrollbar {
+    display: none;
+  }
+
+  .deck > * {
+    scroll-snap-align: center;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
