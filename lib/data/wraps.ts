@@ -1,0 +1,333 @@
+import "server-only";
+import type { Db } from "mongodb";
+import { getDb } from "@/lib/db/mongo";
+import {
+  COLLECTIONS,
+  hex,
+  iso,
+  objectId,
+  type CategoryDoc,
+  type LevelDoc,
+  type NominationDoc,
+  type ProfileDoc,
+  type SettingsDoc,
+  type WrappedDoc,
+} from "@/lib/db/types";
+import { buildWrappedSlides, settingsFromDocs } from "./campaign";
+import type { CampaignSettings, WrappedSlide } from "@/types";
+
+/**
+ * Admin and public reads for Wrapped documents. Slides are rebuilt from the
+ * participant's own nominations each read, exactly like the private Wrapped
+ * route, so a stored slide array can never drift from the source data.
+ */
+
+export type WrapStatus = "private" | "published" | "hidden";
+
+export type WrapListRow = {
+  id: string;
+  participant_name: string;
+  display_name: string;
+  level_label: string | null;
+  alias: string | null;
+  listing_status: WrapStatus;
+  publish_consent_at: string | null;
+  has_consent: boolean;
+  has_photos: boolean;
+  flagged: boolean;
+  flag_reason: string | null;
+  created_at: string | null;
+};
+
+export type WrapAdminView = {
+  id: string;
+  participant_name: string;
+  display_name: string;
+  alias: string | null;
+  listing_status: WrapStatus;
+  publish_consent_at: string | null;
+  publish_consent_version: string | null;
+  flag_reason: string | null;
+  slides: WrappedSlide[];
+  association: string;
+  year: number;
+  socialDirector: string;
+};
+
+export type PublishedWrap = {
+  id: string;
+  display_name: string;
+  slides: WrappedSlide[];
+  association: string;
+  year: number;
+  socialDirector: string;
+};
+
+export type WrapFilters = {
+  status?: string;
+  level?: string;
+  consent?: string;
+  flagged?: string;
+  q?: string;
+};
+
+function statusOf(doc: WrappedDoc): WrapStatus {
+  return doc.listing_status ?? "private";
+}
+
+function firstNameOf(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
+}
+
+function displayNameOf(profile: ProfileDoc, doc: WrappedDoc): string {
+  return doc.publish_alias?.trim() || firstNameOf(profile.full_name);
+}
+
+async function loadWrapView(
+  db: Db,
+  wrapped: WrappedDoc,
+  includeNotes: boolean,
+): Promise<{
+  slides: WrappedSlide[];
+  profile: ProfileDoc;
+  settings: CampaignSettings;
+} | null> {
+  const [profile, settingsDocs] = await Promise.all([
+    db
+      .collection<ProfileDoc>(COLLECTIONS.profiles)
+      .findOne({ _id: wrapped.profile_id }),
+    db.collection<SettingsDoc>(COLLECTIONS.settings).find({}).toArray(),
+  ]);
+  if (!profile) return null;
+
+  const settings = settingsFromDocs(settingsDocs);
+
+  const nominations = await db
+    .collection<NominationDoc>(COLLECTIONS.nominations)
+    .find({ submission_id: wrapped.submission_id })
+    .toArray();
+  const categoryIds = nominations.map((row) => row.category_id);
+  const categories = categoryIds.length
+    ? await db
+        .collection<CategoryDoc>(COLLECTIONS.categories)
+        .find({ _id: { $in: categoryIds } })
+        .toArray()
+    : [];
+  const categoryById = new Map(categories.map((doc) => [hex(doc._id), doc]));
+
+  const mappedNominations = nominations
+    .map((row) => {
+      const category = categoryById.get(hex(row.category_id));
+      if (!category) return null;
+      return {
+        recipient_name: row.recipient_name,
+        note:
+          includeNotes && row.share_note_on_wrapped ? row.note : null,
+        category: {
+          name: category.name,
+          wrapped_slide_key: category.wrapped_slide_key,
+        },
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
+
+  const message = await db
+    .collection(COLLECTIONS.appreciations)
+    .find({
+      recipient_profile_id: profile._id,
+      moderation_status: { $in: ["pending", "approved"] },
+    })
+    .sort({ created_at: -1 })
+    .limit(1)
+    .next();
+
+  let appreciation: {
+    body: string;
+    senderName: string | null;
+    isAnonymous: boolean;
+  } | null = null;
+  if (message) {
+    let senderName = (message.sender_display_name as string | null) ?? null;
+    if (!message.is_anonymous && message.sender_profile_id) {
+      const sender = await db
+        .collection<ProfileDoc>(COLLECTIONS.profiles)
+        .findOne(
+          { _id: message.sender_profile_id as never },
+          { projection: { full_name: 1 } },
+        );
+      senderName = sender?.full_name ?? senderName;
+    }
+    appreciation = {
+      body: message.body as string,
+      senderName,
+      isAnonymous: Boolean(message.is_anonymous),
+    };
+  }
+
+  const slides = buildWrappedSlides({
+    participantName: profile.full_name,
+    settings,
+    nominations: mappedNominations,
+    appreciation,
+    photos: Array.isArray(wrapped.photos) ? wrapped.photos : [],
+  });
+
+  return { slides, profile, settings };
+}
+
+export async function listWraps(
+  filters: WrapFilters = {},
+): Promise<{ rows: WrapListRow[]; configured: boolean }> {
+  const db = await getDb();
+  if (!db) return { rows: [], configured: false };
+
+  const [wraps, profiles, levels] = await Promise.all([
+    db
+      .collection<WrappedDoc>(COLLECTIONS.wrapped)
+      .find({})
+      .sort({ created_at: -1 })
+      .toArray(),
+    db.collection<ProfileDoc>(COLLECTIONS.profiles).find({}).toArray(),
+    db.collection<LevelDoc>(COLLECTIONS.levels).find({}).toArray(),
+  ]);
+
+  const profileById = new Map(profiles.map((profile) => [hex(profile._id), profile]));
+  const levelById = new Map(levels.map((level) => [hex(level._id), level]));
+
+  const status = filters.status ?? "all";
+  const level = filters.level ?? "all";
+  const consent = filters.consent ?? "all";
+  const flagged = filters.flagged ?? "all";
+  const q = (filters.q ?? "").trim().toLowerCase();
+
+  const rows: WrapListRow[] = [];
+  for (const wrapped of wraps) {
+    const profile = profileById.get(hex(wrapped.profile_id));
+    if (!profile) continue;
+    const profileLevel = levelById.get(hex(profile.academic_level_id));
+    const rowStatus = statusOf(wrapped);
+    const hasConsent = Boolean(wrapped.publish_consent_at);
+    const isFlagged = Boolean(wrapped.flag_reason);
+    const displayName = displayNameOf(profile, wrapped);
+
+    if (status !== "all" && rowStatus !== status) continue;
+    if (level !== "all" && profileLevel?.code !== level) continue;
+    if (consent === "yes" && !hasConsent) continue;
+    if (consent === "no" && hasConsent) continue;
+    if (flagged === "yes" && !isFlagged) continue;
+    if (flagged === "no" && isFlagged) continue;
+    if (
+      q &&
+      !profile.full_name.toLowerCase().includes(q) &&
+      !displayName.toLowerCase().includes(q)
+    ) {
+      continue;
+    }
+
+    rows.push({
+      id: hex(wrapped._id),
+      participant_name: profile.full_name,
+      display_name: displayName,
+      level_label: profileLevel?.label ?? null,
+      alias: wrapped.publish_alias ?? null,
+      listing_status: rowStatus,
+      publish_consent_at: iso(wrapped.publish_consent_at),
+      has_consent: hasConsent,
+      has_photos: Array.isArray(wrapped.photos) && wrapped.photos.length > 0,
+      flagged: isFlagged,
+      flag_reason: wrapped.flag_reason ?? null,
+      created_at: iso(wrapped.created_at),
+    });
+  }
+
+  return { rows, configured: true };
+}
+
+export async function getWrapAdminView(
+  id: string,
+): Promise<WrapAdminView | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const _id = objectId(id);
+  if (!_id) return null;
+
+  const wrapped = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
+    .findOne({ _id });
+  if (!wrapped) return null;
+
+  const view = await loadWrapView(db, wrapped, true);
+  if (!view) return null;
+
+  return {
+    id: hex(wrapped._id),
+    participant_name: view.profile.full_name,
+    display_name: displayNameOf(view.profile, wrapped),
+    alias: wrapped.publish_alias ?? null,
+    listing_status: statusOf(wrapped),
+    publish_consent_at: iso(wrapped.publish_consent_at),
+    publish_consent_version: wrapped.publish_consent_version ?? null,
+    flag_reason: wrapped.flag_reason ?? null,
+    slides: view.slides,
+    association: view.settings.association_name,
+    year: view.settings.campaign_year,
+    socialDirector: view.settings.social_director,
+  };
+}
+
+export async function getPublishedWraps(): Promise<{
+  wraps: PublishedWrap[];
+  configured: boolean;
+}> {
+  const db = await getDb();
+  if (!db) return { wraps: [], configured: false };
+
+  const docs = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
+    .find({ listing_status: "published" })
+    .sort({ published_at: -1 })
+    .limit(60)
+    .toArray();
+
+  const wraps: PublishedWrap[] = [];
+  for (const wrapped of docs) {
+    const view = await loadWrapView(db, wrapped, false);
+    if (!view) continue;
+    wraps.push({
+      id: hex(wrapped._id),
+      display_name: displayNameOf(view.profile, wrapped),
+      slides: view.slides,
+      association: view.settings.association_name,
+      year: view.settings.campaign_year,
+      socialDirector: view.settings.social_director,
+    });
+  }
+
+  return { wraps, configured: true };
+}
+
+export async function getPublishedWrap(
+  id: string,
+): Promise<PublishedWrap | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const _id = objectId(id);
+  if (!_id) return null;
+
+  const wrapped = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
+    .findOne({ _id, listing_status: "published" });
+  if (!wrapped) return null;
+
+  const view = await loadWrapView(db, wrapped, false);
+  if (!view) return null;
+
+  return {
+    id: hex(wrapped._id),
+    display_name: displayNameOf(view.profile, wrapped),
+    slides: view.slides,
+    association: view.settings.association_name,
+    year: view.settings.campaign_year,
+    socialDirector: view.settings.social_director,
+  };
+}

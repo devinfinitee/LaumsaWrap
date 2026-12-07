@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { SITE_CONFIG } from "@/lib/site-config";
 import { cn } from "@/lib/utils/text";
 
 export function Wordmark({
@@ -19,17 +19,15 @@ export function Wordmark({
       aria-label={`Friendship Wrapped ${year} home`}
       className={cn("group inline-flex items-center gap-2.5", className)}
     >
-      <span
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={SITE_CONFIG.brand.logo}
+        alt=""
         aria-hidden
-        className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover:-rotate-6",
-          tone === "light"
-            ? "bg-warm-cream text-deep-espresso"
-            : "bg-primary text-on-primary",
-        )}
-      >
-        <Heart className="size-4" fill="currentColor" strokeWidth={0} />
-      </span>
+        width={36}
+        height={36}
+        className="size-9 shrink-0 rounded-full object-cover ring-1 ring-black/5 transition-transform duration-300 group-hover:-rotate-6"
+      />
       <span className="min-w-0 leading-[1.05]">
         <span
           className={cn(

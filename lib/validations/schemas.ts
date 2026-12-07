@@ -18,6 +18,30 @@ const optionalNote = z
   .trim()
   .max(280, "Keep this under 280 characters");
 
+/**
+ * A compressed photo, already re-encoded in the browser. The server still
+ * checks the MIME type and magic bytes, and enforces a 1 MB decoded limit.
+ */
+const wrappedPhotoSchema = z.object({
+  dataUrl: z
+    .string()
+    .trim()
+    .max(1_600_000, "That photo is too large")
+    .regex(
+      /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/,
+      "Use a JPEG, PNG or WebP image",
+    ),
+  caption: z
+    .string()
+    .trim()
+    .max(60, "Keep captions under 60 characters")
+    .optional()
+    .default(""),
+  consent: z.boolean().refine((value) => value === true, {
+    message: "Confirm you have the right to use this photo",
+  }),
+});
+
 /** A MongoDB ObjectId, passed around as a 24-character hex string. */
 const objectId = z
   .string()
@@ -30,8 +54,8 @@ export const identitySchema = z.object({
   studentId: z
     .string()
     .trim()
-    .min(3, "Enter your student ID")
-    .max(40, "That student ID is too long")
+    .min(3, "Enter your matric number")
+    .max(40, "That matric number is too long")
     .regex(
       /^[A-Za-z0-9][A-Za-z0-9/._-]*$/,
       "Use letters, numbers, /, . or - only",
@@ -54,6 +78,8 @@ export const nominationInputSchema = z.object({
   recipientProfileId: objectId.nullish(),
   recipientLevelCode: z.string().nullish(),
   note: optionalNote,
+  /** The note is private unless the participant opts in to showing it. */
+  shareNote: z.boolean().optional().default(false),
 });
 
 export const questionnaireSchema = z
@@ -63,7 +89,7 @@ export const questionnaireSchema = z
     studentId: z
       .string()
       .trim()
-      .min(3, "Enter your student ID")
+      .min(3, "Enter your matric number")
       .max(40)
       .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]*$/, "Use letters, numbers, /, . or - only"),
     email: z.string().trim().min(5).max(254).email("Enter a valid email address"),
@@ -74,6 +100,19 @@ export const questionnaireSchema = z
     nominations: z
       .array(nominationInputSchema)
       .max(12, "That is more nominations than there are categories"),
+    photos: z
+      .array(wrappedPhotoSchema)
+      .max(3, "You can add up to 3 photos")
+      .optional()
+      .default([]),
+    /** Opt-in to the public gallery. Off by default. */
+    publishConsent: z.boolean().optional().default(false),
+    publishAlias: z
+      .string()
+      .trim()
+      .max(40, "Keep your alias under 40 characters")
+      .optional()
+      .default(""),
     company: z.string().optional(),
     startedAt: z.number().optional(),
     turnstileToken: z.string().optional(),
@@ -277,12 +316,12 @@ export const adminRoleSchema = z.object({
     .min(10, "Use at least 10 characters")
     .max(72, "bcrypt accepts up to 72 characters"),
   displayName: z.string().trim().max(80).optional(),
-  role: z.enum(["owner", "admin", "moderator"]),
+  role: z.enum(["owner", "admin", "wrap_publisher", "moderator"]),
 });
 
 export const adminUpdateSchema = z.object({
   adminId: objectId,
-  role: z.enum(["owner", "admin", "moderator"]),
+  role: z.enum(["owner", "admin", "wrap_publisher", "moderator"]),
   isActive: z.boolean(),
 });
 

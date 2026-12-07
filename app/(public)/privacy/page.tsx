@@ -17,7 +17,7 @@ export default async function PrivacyPage() {
     {
       title: "What we collect",
       body: [
-        "When you take part: your full name, academic level, student ID, email address, and your answers to the questionnaire, including the names and optional notes you write about other students.",
+        "When you take part: your full name, academic level, matric number, email address, and your answers to the questionnaire, including the names and optional notes you write about other students.",
         "When you send an appreciation: the message, the name you address it to, whether you chose to be anonymous, who should see it, and, if you published it, the time and version of the consent you gave.",
         "Technical records: a hashed version of your IP address and your browser's user agent, used only to stop duplicate submissions, spam and abuse. The raw IP address is not stored.",
       ],
@@ -124,7 +124,7 @@ export default async function PrivacyPage() {
             Asking for something
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-dusty-rose">
-            Contact {settings.social_director} with your name and student ID, and
+            Contact {settings.social_director} with your name and matric number, and
             say what you want changed, exported or deleted. Requests are handled
             by a campaign administrator, and the action is recorded in the audit
             log without storing the contents of your request.

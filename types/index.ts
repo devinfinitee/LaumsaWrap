@@ -6,7 +6,7 @@
  * renamed column shows up as a type error rather than a silent undefined.
  */
 
-export type AdminRole = "owner" | "admin" | "moderator";
+export type AdminRole = "owner" | "admin" | "wrap_publisher" | "moderator";
 
 export type AcademicLevel = {
   id: string;
@@ -155,8 +155,14 @@ export type WrappedSlideKey =
   | "unexpected_connection"
   | "human_meme"
   | "academic_lifeline"
+  | "photos"
   | "appreciation"
   | "closing";
+
+export type WrappedPhoto = {
+  src: string;
+  caption: string | null;
+};
 
 export type WrappedSlide =
   | {
@@ -174,6 +180,10 @@ export type WrappedSlide =
       recipientName: string;
       note: string | null;
       tone: "burgundy" | "rose" | "gold" | "espresso";
+    }
+  | {
+      kind: "photos";
+      photos: WrappedPhoto[];
     }
   | {
       kind: "appreciation";
@@ -223,6 +233,7 @@ export type CampaignSettings = {
   retention_days_after_campaign: number;
   directory_search_enabled: boolean;
   nominations_minimum: number;
+  max_photos_per_wrapped: number;
 };
 
 export type ActionError = {

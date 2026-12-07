@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Globe2,
   LockKeyhole,
 } from "lucide-react";
 import type { WrappedSlide } from "@/types";
 import { Button } from "@/components/ui/button";
 import { cn, truncate } from "@/lib/utils/text";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E\")";
@@ -51,18 +54,39 @@ const TONES = {
   },
 } as const;
 
+/** html-to-image can capture before images decode. Wait for every <img> first. */
+async function waitForImages(node: HTMLElement): Promise<void> {
+  const images = Array.from(node.querySelectorAll("img"));
+  await Promise.all(
+    images.map(
+      (image) =>
+        new Promise<void>((resolve) => {
+          if (image.complete && image.naturalWidth > 0) {
+            resolve();
+            return;
+          }
+          const done = () => resolve();
+          image.addEventListener("load", done, { once: true });
+          image.addEventListener("error", done, { once: true });
+        }),
+    ),
+  );
+}
+
 export function WrappedDeck({
   slides,
   participantName,
   year,
   association,
   socialDirector,
+  published = false,
 }: {
   slides: WrappedSlide[];
   participantName: string;
   year: number;
   association: string;
   socialDirector: string;
+  published?: boolean;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const exportRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -114,6 +138,7 @@ export function WrappedDeck({
     setBusy(slideIndex);
     try {
       await document.fonts.ready;
+      await waitForImages(node);
       const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(node, {
         width: 1080,
@@ -140,6 +165,7 @@ export function WrappedDeck({
       if (!node) continue;
       try {
         await document.fonts.ready;
+      await waitForImages(node);
         const { toPng } = await import("html-to-image");
         const dataUrl = await toPng(node, {
           width: 1080,
@@ -203,9 +229,13 @@ export function WrappedDeck({
           </span>
         </p>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-1 text-on-secondary-container">
-          <LockKeyhole className="size-3" aria-hidden />
+          {published ? (
+            <Globe2 className="size-3" aria-hidden />
+          ) : (
+            <LockKeyhole className="size-3" aria-hidden />
+          )}
           <span className="font-mono text-[10px] uppercase tracking-[0.08em]">
-            Private
+            {published ? "Public" : "Private"}
           </span>
         </span>
       </div>
@@ -536,6 +566,91 @@ export function WrappedSlideCard({
       );
     }
 
+    if (slide.kind === "photos") {
+      const list = slide.photos.slice(0, 3);
+      const size = list.length === 1 ? 640 : list.length === 2 ? 520 : 486;
+      const gap = list.length === 1 ? 32 : 18;
+
+      return (
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap,
+          }}
+        >
+          {list.map((photo, photoIndex) => {
+            let offset: CSSProperties;
+            if (list.length === 1) {
+              offset = { alignSelf: "center" };
+            } else if (list.length === 2) {
+              offset =
+                photoIndex === 0
+                  ? { alignSelf: "flex-start", marginLeft: 16 }
+                  : { alignSelf: "flex-end", marginRight: 16, marginTop: -28 };
+            } else {
+              offset =
+                photoIndex === 0
+                  ? { alignSelf: "flex-start", marginLeft: 4 }
+                  : photoIndex === 1
+                    ? { alignSelf: "flex-end", marginRight: 4, marginTop: -70 }
+                    : { alignSelf: "center", marginTop: -70 };
+            }
+
+            return (
+              <figure
+                key={photoIndex}
+                style={{
+                  margin: 0,
+                  width: size,
+                  ...offset,
+                }}
+              >
+                <div
+                  style={{
+                    width: size,
+                    height: size,
+                    borderRadius: "50%",
+                    overflow: "hidden",
+                    boxShadow: `0 0 0 4px ${BRAND.gold}`,
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.src}
+                    alt=""
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                  />
+                </div>
+                {photo.caption ? (
+                  <figcaption
+                    className="font-display"
+                    style={{
+                      marginTop: 14,
+                      textAlign: "center",
+                      fontSize: 28,
+                      lineHeight: 1.3,
+                      fontStyle: "italic",
+                      color: palette.muted,
+                    }}
+                  >
+                    {photo.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
+            );
+          })}
+        </div>
+      );
+    }
+
     if (slide.kind === "appreciation") {
       return (
         <>
@@ -778,10 +893,23 @@ export function WrappedSlideCard({
               color: palette.muted,
             }}
           >
-            <span>
-              {association || "Friendship Wrapped"} · {year}
+            <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={SITE_CONFIG.brand.logo}
+                alt=""
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+              <span>Friendship Wrapped {year}</span>
             </span>
-            <span style={{ color: palette.accent }}>Wrapped {year}</span>
+            <span style={{ color: palette.accent }}>
+              {association || SITE_CONFIG.association}
+            </span>
           </div>
         </div>
       </div>
@@ -799,6 +927,7 @@ function slideName(slide: WrappedSlide): string {
   if (slide.kind === "cover") return "Cover";
   if (slide.kind === "closing") return "Closing";
   if (slide.kind === "appreciation") return "Appreciation";
+  if (slide.kind === "photos") return "Photos";
   return slide.label;
 }
 

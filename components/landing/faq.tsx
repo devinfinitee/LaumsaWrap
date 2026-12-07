@@ -26,7 +26,7 @@ export function Faq({ settings }: { settings: CampaignSettings }) {
       q: "Who can take part?",
       a: `Any student in the levels taking part this year: ${settings.scope_levels
         .map((level) => `${level} level`)
-        .join(", ")}. You will need your student ID.`,
+        .join(", ")}. You will need your matric number.`,
     },
     {
       q: "How are public messages moderated?",

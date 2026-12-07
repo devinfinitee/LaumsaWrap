@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Heart, LogOut } from "lucide-react";
+import { ArrowUpRight, LogOut } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Badge } from "@/components/ui/badge";
 import { signOutAdmin } from "@/lib/actions/auth";
 import { requireAdminPage } from "@/lib/auth";
+import { SITE_CONFIG } from "@/lib/site-config";
 import { getDb } from "@/lib/db/mongo";
 import {
   COLLECTIONS,
@@ -49,12 +50,15 @@ export default async function AdminLayout({
       <div className="lg:flex">
         <aside className="w-full shrink-0 bg-deep-espresso text-warm-cream lg:sticky lg:top-0 lg:flex lg:h-svh lg:w-64 lg:flex-col">
           <div className="flex items-center gap-3 px-5 pt-5">
-            <span
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={SITE_CONFIG.brand.logo}
+              alt=""
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-warm-cream"
-            >
-              <Heart className="size-4" fill="currentColor" strokeWidth={0} />
-            </span>
+              width={36}
+              height={36}
+              className="size-9 shrink-0 rounded-full object-cover ring-1 ring-white/15"
+            />
             <div className="leading-tight">
               <p className="font-display text-[15px] font-semibold text-warm-cream">
                 Friendship Wrapped
@@ -107,6 +111,9 @@ export default async function AdminLayout({
                 Sign out
               </button>
             </form>
+            <p className="mt-4 font-mono text-[9.5px] uppercase tracking-[0.12em] text-warm-cream/35">
+              Built by {SITE_CONFIG.credit.name} · {SITE_CONFIG.credit.label}
+            </p>
           </div>
         </aside>
 
@@ -136,6 +143,9 @@ export default async function AdminLayout({
           </header>
 
           <main className="px-5 py-6 sm:px-8 sm:py-8">{children}</main>
+          <footer className="border-t border-outline-variant px-5 py-4 font-mono text-[9.5px] uppercase tracking-[0.12em] text-on-surface-variant lg:hidden">
+            Built by {SITE_CONFIG.credit.name} · {SITE_CONFIG.credit.label}
+          </footer>
         </div>
       </div>
     </div>

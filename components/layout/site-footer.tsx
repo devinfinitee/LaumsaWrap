@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CampaignSettings } from "@/types";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Container } from "@/components/ui/layout";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export function SiteFooter({ settings }: { settings: CampaignSettings }) {
   return (
@@ -26,6 +27,7 @@ export function SiteFooter({ settings }: { settings: CampaignSettings }) {
               {[
                 { href: "/awards", label: "Friendship awards" },
                 { href: "/appreciation", label: "Appreciation wall" },
+                { href: "/wraps", label: "The Wrapped gallery" },
                 { href: "/announcements", label: "Announcements" },
                 { href: "/wrapped", label: "Find my Wrapped" },
               ].map((item) => (
@@ -80,12 +82,17 @@ export function SiteFooter({ settings }: { settings: CampaignSettings }) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-outline-variant pt-5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-outline-variant pt-5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
           <p>
             Friendship Wrapped {settings.campaign_year} ·{" "}
             {settings.association_full_name || settings.association_name}
           </p>
-          <p>Names and messages belong to the people who shared them.</p>
+          <div className="flex flex-col gap-1 sm:items-end">
+            <p>Names and messages belong to the people who shared them.</p>
+            <p className="text-primary">
+              Built by {SITE_CONFIG.credit.name} · {SITE_CONFIG.credit.label}
+            </p>
+          </div>
         </div>
       </Container>
     </footer>

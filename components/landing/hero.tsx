@@ -4,6 +4,7 @@ import type { CampaignSettings } from "@/types";
 import { formatCampaignDate, resolveQuestionnaire } from "@/lib/settings";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/layout";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export function Hero({ settings }: { settings: CampaignSettings }) {
   const phase = resolveQuestionnaire(settings);
@@ -41,6 +42,19 @@ export function Hero({ settings }: { settings: CampaignSettings }) {
 
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
+            <div className="mb-5 flex items-center gap-3">
+              <Image
+                src={SITE_CONFIG.brand.logo}
+                alt={SITE_CONFIG.brand.logoAlt}
+                width={52}
+                height={52}
+                priority
+                className="size-13 rounded-full object-cover ring-1 ring-black/5"
+              />
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-on-surface-variant">
+                {SITE_CONFIG.association} · Student life
+              </span>
+            </div>
             <h1 className="font-display text-[clamp(2.25rem,6vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.02em] text-deep-espresso">
               Celebrate the people who carried you through{" "}
               {settings.campaign_year}.

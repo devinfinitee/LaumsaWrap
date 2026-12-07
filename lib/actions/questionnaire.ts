@@ -19,6 +19,7 @@ import { getCampaignSettings, buildWrappedSlides } from "@/lib/data/campaign";
 import { questionnaireSchema, zodFieldErrors } from "@/lib/validations/schemas";
 import { generateWrappedToken, hashWrappedToken } from "@/lib/utils/token";
 import { normalizeName, normalizeStudentId } from "@/lib/utils/text";
+import { cleanNote } from "@/lib/utils/moderation";
 import { getClientIp, getUserAgent, hashIp } from "@/lib/utils/request";
 import { consumeRateLimit } from "@/lib/utils/throttle";
 import { verifyTurnstile } from "@/lib/utils/turnstile";
@@ -29,7 +30,47 @@ const GENERIC_ERROR =
   "Something went wrong while saving your entry. Please try again.";
 
 const DUPLICATE_STUDENT =
-  "An entry with this student ID has already been submitted. Open the personal link from your confirmation, or contact the Social Director.";
+  "An entry with this matric number has already been submitted. Open the personal link from your confirmation, or contact the Social Director.";
+
+const MAX_PHOTO_BYTES = 1_048_576;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/**
+ * Photos arrive as data URLs that the browser already resized and re-encoded
+ * (which also strips EXIF). The server still checks the declared type against
+ * the real magic bytes and enforces the 1 MB limit after decoding.
+ */
+function decodePhotoDataUrl(
+  dataUrl: string,
+): { buffer: Buffer; mime: string } | null {
+  const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(
+    dataUrl,
+  );
+  if (!match) return null;
+
+  const mime = match[1];
+  let buffer: Buffer;
+  try {
+    buffer = Buffer.from(match[2], "base64");
+  } catch {
+    return null;
+  }
+
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_PHOTO_BYTES) return null;
+
+  const ok =
+    mime === "image/webp"
+      ? buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+        buffer.subarray(8, 12).toString("ascii") === "WEBP"
+      : mime === "image/jpeg"
+        ? buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+        : mime === "image/png"
+          ? buffer.subarray(0, 8).equals(PNG_SIGNATURE)
+          : false;
+
+  if (!ok) return null;
+  return { buffer, mime };
+}
 
 export async function submitQuestionnaire(
   raw: unknown,
@@ -96,7 +137,7 @@ export async function submitQuestionnaire(
   if (!studentAllowed) {
     return {
       ok: false,
-      error: { message: "Too many attempts for this student ID. Try again later." },
+      error: { message: "Too many attempts for this matric number. Try again later." },
     };
   }
 
@@ -131,6 +172,47 @@ export async function submitQuestionnaire(
 
   const windowError = checkQuestionnaireWindow(settings);
   if (windowError) return { ok: false, error: { message: windowError } };
+
+  const photoInputs = input.photos ?? [];
+  if (photoInputs.length > settings.max_photos_per_wrapped) {
+    return {
+      ok: false,
+      error: {
+        message: `You can add up to ${settings.max_photos_per_wrapped} photo${
+          settings.max_photos_per_wrapped === 1 ? "" : "s"
+        }.`,
+      },
+    };
+  }
+
+  const photos: Array<{ src: string; caption: string | null }> = [];
+  let totalPhotoBytes = 0;
+  for (const [index, photo] of photoInputs.entries()) {
+    const decoded = decodePhotoDataUrl(photo.dataUrl);
+    if (!decoded) {
+      return {
+        ok: false,
+        error: {
+          message: "One of your photos could not be read. Please choose another image.",
+          fieldErrors: {
+            [`photos.${index}.dataUrl`]: "Unsupported image or over 1 MB",
+          },
+        },
+      };
+    }
+    totalPhotoBytes += decoded.buffer.byteLength;
+    photos.push({
+      src: photo.dataUrl,
+      caption: photo.caption.trim() || null,
+    });
+  }
+
+  if (totalPhotoBytes > 3 * MAX_PHOTO_BYTES) {
+    return {
+      ok: false,
+      error: { message: "Your photos are too large together. Try fewer or smaller images." },
+    };
+  }
 
   const levelDoc = levelDocs.find((item) => item.code === input.levelCode);
   if (!levelDoc?._id) {
@@ -314,6 +396,10 @@ export async function submitQuestionnaire(
         : null) ??
       null;
 
+    const cleaned = nomination.note.trim()
+      ? cleanNote(nomination.note)
+      : { text: "", flagged: false };
+
     return {
       submission_id: submissionId,
       category_id: new ObjectId(category.id),
@@ -322,7 +408,9 @@ export async function submitQuestionnaire(
         : null,
       recipient_name: nomination.recipientName.trim(),
       recipient_level_id: recipientLevelId ?? null,
-      note: nomination.note.trim() || null,
+      note: cleaned.text || null,
+      share_note_on_wrapped: Boolean(nomination.shareNote),
+      note_flagged: cleaned.flagged,
       status: "pending",
       created_at: now,
     };
@@ -352,7 +440,7 @@ export async function submitQuestionnaire(
       )!;
       return {
         recipient_name: row.recipient_name,
-        note: row.note,
+        note: row.share_note_on_wrapped ? row.note : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,
@@ -360,6 +448,7 @@ export async function submitQuestionnaire(
       };
     }),
     appreciation: null,
+    photos,
   });
 
   try {
@@ -368,6 +457,21 @@ export async function submitQuestionnaire(
       submission_id: submissionId,
       token_hash: hashWrappedToken(token),
       slides,
+      photos: photos.length > 0 ? photos : undefined,
+      photo_consent_version: photos.length > 0 ? settings.consent_version : null,
+      photo_consent_at: photos.length > 0 ? now : null,
+      publish_consent_at: input.publishConsent ? now : null,
+      publish_consent_version: input.publishConsent
+        ? settings.consent_version
+        : null,
+      publish_alias:
+        input.publishConsent && input.publishAlias.trim()
+          ? input.publishAlias.trim()
+          : null,
+      listing_status: "private",
+      published_at: null,
+      published_by: null,
+      flag_reason: null,
       is_published: true,
       view_count: 0,
       first_viewed_at: null,

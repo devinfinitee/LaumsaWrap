@@ -41,7 +41,7 @@ export type CampaignData = {
   announcements: Announcement[];
 };
 
-function settingsFromDocs(docs: SettingsDoc[]): CampaignSettings {
+export function settingsFromDocs(docs: SettingsDoc[]): CampaignSettings {
   return mergeSettings(
     docs.map((doc) => ({ key: doc._id, value: doc.value })),
   );
@@ -332,8 +332,10 @@ export function buildWrappedSlides(input: {
     senderName: string | null;
     isAnonymous: boolean;
   } | null;
+  photos?: Array<{ src: string; caption: string | null }> | null;
 }): WrappedSlide[] {
   const { participantName, settings, nominations, appreciation } = input;
+  const photos = (input.photos ?? []).filter((photo) => Boolean(photo.src));
   const enabled = settings.wrapped_slides;
   const slides: WrappedSlide[] = [];
 
@@ -356,6 +358,13 @@ export function buildWrappedSlides(input: {
         association: settings.association_name,
         socialDirector: settings.social_director,
       });
+      continue;
+    }
+
+    if (key === "photos") {
+      if (photos.length > 0) {
+        slides.push({ kind: "photos", photos });
+      }
       continue;
     }
 
@@ -443,7 +452,10 @@ export async function getWrappedView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name as string,
-        note: (row.note as string | null) ?? null,
+        note:
+          row.share_note_on_wrapped && typeof row.note === "string"
+            ? row.note
+            : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,
@@ -490,6 +502,9 @@ export async function getWrappedView(
     settings,
     nominations: mappedNominations,
     appreciation,
+    photos: Array.isArray(wrapped.photos)
+      ? (wrapped.photos as Array<{ src: string; caption: string | null }>)
+      : [],
   });
 
   const viewCount = ((wrapped.view_count as number) ?? 0) + 1;

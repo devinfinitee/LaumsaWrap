@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Heart, UserPlus } from "lucide-react";
+import { ArrowLeft, UserPlus } from "lucide-react";
 import { SignupForm } from "@/components/admin/signup-form";
 import { getCampaignSettings } from "@/lib/data/campaign";
 import { getCurrentAdmin } from "@/lib/auth";
 import { isMongoConfigured, isAuthConfigured } from "@/lib/env";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
@@ -78,14 +79,15 @@ export default async function AdminSignupPage() {
             </div>
             <footer className="flex items-center justify-between gap-3 bg-deep-espresso px-6 py-4">
               <span className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-full bg-warm-cream text-deep-espresso">
-                  <Heart
-                    className="size-3.5"
-                    fill="currentColor"
-                    strokeWidth={0}
-                    aria-hidden
-                  />
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={SITE_CONFIG.brand.logo}
+                  alt=""
+                  aria-hidden
+                  width={24}
+                  height={24}
+                  className="size-6 rounded-full object-cover"
+                />
                 <span className="text-[12px] font-medium text-warm-cream">
                   Campaign desk
                 </span>
@@ -100,6 +102,9 @@ export default async function AdminSignupPage() {
         <p className="mt-4 px-1 text-center text-[11px] leading-relaxed text-on-surface-variant">
           Administrator actions are recorded in an audit log with your email and
           a timestamp. Keep this account for your own use.
+        </p>
+        <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+          Built by {SITE_CONFIG.credit.name} · {SITE_CONFIG.credit.label}
         </p>
       </div>
     </div>

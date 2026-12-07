@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
   const csv = toCsv(rows, [
     { header: "Name", value: (row) => row.full_name },
-    { header: "Student ID", value: (row) => row.student_id },
+    { header: "Matric number", value: (row) => row.student_id },
     { header: "Email", value: (row) => row.email },
     { header: "Level", value: (row) => row.level_label },
     { header: "Level code", value: (row) => row.level_code },

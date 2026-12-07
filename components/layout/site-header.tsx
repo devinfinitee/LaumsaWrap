@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils/text";
 const NAV = [
   { href: "/awards", label: "Awards" },
   { href: "/appreciation", label: "Appreciation wall" },
+  { href: "/wraps", label: "Gallery" },
   { href: "/announcements", label: "Announcements" },
   { href: "/wrapped", label: "My Wrapped" },
 ];

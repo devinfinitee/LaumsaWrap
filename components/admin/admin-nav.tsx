@@ -8,6 +8,7 @@ import {
   FileText,
   Gauge,
   HeartHandshake,
+  Images,
   LayoutGrid,
   Settings,
   ShieldCheck,
@@ -44,7 +45,18 @@ const ITEMS: Item[] = [
     icon: HeartHandshake,
     roles: ["owner", "admin", "moderator"],
   },
-  { href: "/admin/awards", label: "Awards", icon: ShieldCheck, roles: ["owner", "admin"] },
+  {
+    href: "/admin/awards",
+    label: "Awards",
+    icon: ShieldCheck,
+    roles: ["owner", "admin"],
+  },
+  {
+    href: "/admin/wraps",
+    label: "Wrapped cards",
+    icon: Images,
+    roles: ["owner", "admin", "wrap_publisher"],
+  },
   { href: "/admin/voting", label: "Voting", icon: Vote, roles: ["owner", "admin"] },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3, roles: ["owner", "admin"] },
   {

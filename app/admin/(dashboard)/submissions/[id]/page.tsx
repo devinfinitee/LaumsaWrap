@@ -92,7 +92,7 @@ export default async function SubmissionDetailPage({
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-on-surface-variant">Student ID</dt>
+                <dt className="text-on-surface-variant">Matric number</dt>
                 <dd className="text-right">{submission.profile?.student_id ?? "—"}</dd>
               </div>
               <div className="flex justify-between gap-3">

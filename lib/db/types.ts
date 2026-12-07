@@ -81,6 +81,8 @@ export type NominationDoc = {
   recipient_name: string;
   recipient_level_id: ObjectId | null;
   note: string | null;
+  share_note_on_wrapped?: boolean;
+  note_flagged?: boolean;
   status: "pending" | "valid" | "invalid";
   created_at: Date;
 };
@@ -131,6 +133,16 @@ export type WrappedDoc = {
   submission_id: ObjectId;
   token_hash: string;
   slides: unknown[];
+  photos?: Array<{ src: string; caption: string | null }>;
+  photo_consent_version?: string | null;
+  photo_consent_at?: Date | null;
+  publish_consent_at?: Date | null;
+  publish_consent_version?: string | null;
+  publish_alias?: string | null;
+  listing_status?: "private" | "published" | "hidden";
+  published_at?: Date | null;
+  published_by?: ObjectId | null;
+  flag_reason?: string | null;
   is_published: boolean;
   view_count: number;
   first_viewed_at: Date | null;

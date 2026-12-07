@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import { Search } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/ui";
+import { WrapsTable } from "@/components/admin/wraps-table";
+import { Notice } from "@/components/ui/notice";
+import { requireAdminPage } from "@/lib/auth";
+import { getLevels } from "@/lib/data/admin";
+import { listWraps } from "@/lib/data/wraps";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Wrapped cards",
+  robots: { index: false, follow: false },
+};
+
+const inputClass =
+  "h-9 w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 text-[13px] text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
+
+const selectClass =
+  "h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-[13px] text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
+
+export default async function AdminWrapsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    level?: string;
+    status?: string;
+    consent?: string;
+    flagged?: string;
+  }>;
+}) {
+  await requireAdminPage(["owner", "admin", "wrap_publisher"]);
+
+  const params = await searchParams;
+  const q = params.q?.trim() ?? "";
+  const level = params.level ?? "all";
+  const status = params.status ?? "all";
+  const consent = params.consent ?? "all";
+  const flagged = params.flagged ?? "all";
+
+  const [{ rows, configured }, levels] = await Promise.all([
+    listWraps({ q, level, status, consent, flagged }),
+    getLevels(),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        eyebrow="Wrap access"
+        title="Wrapped cards"
+        description="Preview, download, publish and hide generated Wrapped cards. Publishing is blocked until the participant records consent."
+      />
+
+      {!configured ? (
+        <Notice tone="warning" title="Database not connected">
+          Connect MongoDB to manage Wrapped cards.
+        </Notice>
+      ) : null}
+
+      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
+        <div className="min-w-[200px] flex-1">
+          <label
+            htmlFor="q"
+            className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant"
+          >
+            Search
+          </label>
+          <div className="relative mt-1.5">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-on-surface-variant"
+              aria-hidden
+            />
+            <input
+              id="q"
+              name="q"
+              defaultValue={q}
+              placeholder="Name or alias"
+              className={`${inputClass} pl-9`}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="status" className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+            Status
+          </label>
+          <select id="status" name="status" defaultValue={status} className={`${selectClass} mt-1.5 block`}>
+            {["all", "private", "published", "hidden"].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="level" className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+            Level
+          </label>
+          <select id="level" name="level" defaultValue={level} className={`${selectClass} mt-1.5 block`}>
+            <option value="all">all</option>
+            {levels.map((item) => (
+              <option key={item.id} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="consent" className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+            Consent
+          </label>
+          <select id="consent" name="consent" defaultValue={consent} className={`${selectClass} mt-1.5 block`}>
+            <option value="all">all</option>
+            <option value="yes">given</option>
+            <option value="no">missing</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="flagged" className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+            Flagged
+          </label>
+          <select id="flagged" name="flagged" defaultValue={flagged} className={`${selectClass} mt-1.5 block`}>
+            <option value="all">all</option>
+            <option value="yes">flagged</option>
+            <option value="no">clean</option>
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          className="h-9 rounded-md bg-primary px-4 text-[12.5px] font-medium text-on-primary hover:bg-primary/90"
+        >
+          Apply
+        </button>
+      </form>
+
+      <WrapsTable rows={rows} />
+    </div>
+  );
+}

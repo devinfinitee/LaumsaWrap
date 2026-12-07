@@ -58,10 +58,10 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
 
-  --font-display: "Playfair Display", "Iowan Old Style", Georgia, serif;
-  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
-  --font-mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-playfair), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-spline), ui-monospace, "SFMono-Regular", monospace;
 
   --radius-card: 1rem;
   --animate-marquee: marquee 44s linear infinite;

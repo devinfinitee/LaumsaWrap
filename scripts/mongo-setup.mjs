@@ -98,7 +98,7 @@ const SETTINGS = [
   ["wrapped_enabled", true, "Generate and serve personal Wrapped cards."],
   [
     "wrapped_slides",
-    ["cover", "friend_of_the_year", "unexpected_connection", "human_meme", "academic_lifeline", "appreciation", "closing"],
+    ["cover", "friend_of_the_year", "unexpected_connection", "human_meme", "academic_lifeline", "photos", "appreciation", "closing"],
     "Slides administrators allow in generated cards.",
   ],
   ["comedy_slide_label", "Human Meme", "Label for the comedy slide."],
@@ -109,6 +109,7 @@ const SETTINGS = [
   ["retention_days_after_campaign", 90, "Data retention window after the campaign closes."],
   ["directory_search_enabled", true, "Let participants search others when nominating."],
   ["nominations_minimum", 1, "Minimum nominations required to submit."],
+  ["max_photos_per_wrapped", 3, "Maximum photos a participant can add to their Wrapped."],
 ];
 
 async function main() {
@@ -238,6 +239,27 @@ async function main() {
     })),
   );
   console.log(`Seeded ${LEVELS.length} levels, ${CATEGORIES.length} awards, ${SETTINGS.length} settings.`);
+
+  // Existing installs already have a wrapped_slides row, so $setOnInsert will
+  // not add the new photos slide. Insert it once, before the appreciation slide.
+  const wrappedSlideSetting = await db
+    .collection("settings")
+    .findOne({ _id: "wrapped_slides" });
+  if (
+    wrappedSlideSetting &&
+    Array.isArray(wrappedSlideSetting.value) &&
+    !wrappedSlideSetting.value.includes("photos")
+  ) {
+    const nextSlides = [...wrappedSlideSetting.value];
+    const appreciationAt = nextSlides.indexOf("appreciation");
+    if (appreciationAt >= 0) nextSlides.splice(appreciationAt, 0, "photos");
+    else nextSlides.push("photos");
+    await db.collection("settings").updateOne(
+      { _id: "wrapped_slides" },
+      { $set: { value: nextSlides, updated_at: now } },
+    );
+    console.log("Added the photos slide to the existing wrapped_slides setting.");
+  }
 
   // First owner -------------------------------------------------------------
   const email = (process.env.OWNER_EMAIL ?? "").trim().toLowerCase();

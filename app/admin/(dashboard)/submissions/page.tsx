@@ -109,7 +109,7 @@ export default async function SubmissionsPage({
                 id="q"
                 name="q"
                 defaultValue={q}
-                placeholder="Name, student ID or email"
+                placeholder="Name, matric number or email"
                 className={`${inputClass} pl-9`}
               />
             </div>

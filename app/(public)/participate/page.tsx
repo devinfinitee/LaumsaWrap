@@ -89,7 +89,7 @@ export default async function ParticipatePage() {
               {[
                 {
                   icon: IdCard,
-                  title: "Your student ID",
+                  title: "Your matric number",
                   body: "Used once, to make sure each student submits one entry.",
                 },
                 {

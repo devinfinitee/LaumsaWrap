@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
     "unexpected_connection",
     "human_meme",
     "academic_lifeline",
+    "photos",
     "appreciation",
     "closing",
   ],
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   retention_days_after_campaign: 90,
   directory_search_enabled: true,
   nominations_minimum: 1,
+  max_photos_per_wrapped: 3,
 };
 
 export const WRAPPED_SLIDE_LABELS: Record<WrappedSlideKey, string> = {
@@ -42,6 +44,7 @@ export const WRAPPED_SLIDE_LABELS: Record<WrappedSlideKey, string> = {
   unexpected_connection: "Unexpected Connection",
   human_meme: "Comedy slide",
   academic_lifeline: "Academic Lifeline",
+  photos: "Photos",
   appreciation: "Appreciation message",
   closing: "Closing message",
 };
@@ -52,6 +55,7 @@ export const WRAPPED_SLIDE_KEYS = [
   "unexpected_connection",
   "human_meme",
   "academic_lifeline",
+  "photos",
   "appreciation",
   "closing",
 ] as const satisfies readonly WrappedSlideKey[];
@@ -82,6 +86,10 @@ function normaliseSettings(settings: CampaignSettings): CampaignSettings {
       : "closed",
     wrapped_slides: allowed.length > 0 ? allowed : ["cover", "closing"],
     nominations_minimum: Math.max(1, Number(settings.nominations_minimum) || 1),
+    max_photos_per_wrapped: Math.min(
+      3,
+      Math.max(0, Number(settings.max_photos_per_wrapped ?? 3) || 0),
+    ),
     retention_days_after_campaign: Math.max(
       0,
       Number(settings.retention_days_after_campaign) || 0,

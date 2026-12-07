@@ -39,9 +39,10 @@ import {
 import { Notice } from "@/components/ui/notice";
 import { StudentCombobox } from "./student-combobox";
 import { TurnstileWidget } from "./turnstile";
+import { PhotoUploader, type DraftPhoto } from "./photo-uploader";
 import { cn } from "@/lib/utils/text";
 
-const STEP_LABELS = ["About you", "Nominations", "Review"] as const;
+const STEP_LABELS = ["About you", "Nominations", "Photos", "Review"] as const;
 
 export function QuestionnaireForm({
   categories,
@@ -60,6 +61,8 @@ export function QuestionnaireForm({
   const [step, setStep] = useState(0);
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<DraftPhoto[]>([]);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [startedAt] = useState(() => Date.now());
@@ -75,6 +78,8 @@ export function QuestionnaireForm({
       directoryOptIn: true,
       consent: false,
       nominations: [],
+      publishConsent: false,
+      publishAlias: "",
       company: "",
       startedAt,
     },
@@ -104,6 +109,7 @@ export function QuestionnaireForm({
 
   function goTo(next: number) {
     setServerError(null);
+    setPhotoError(null);
     setStep(next);
     setOpenSlug(null);
     scrollToTop();
@@ -137,6 +143,17 @@ export function QuestionnaireForm({
       const valid = await form.trigger("nominations");
       if (!valid) return;
       goTo(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (photos.some((photo) => !photo.consent)) {
+        setPhotoError(
+          "Tick the consent box under each photo before continuing.",
+        );
+        return;
+      }
+      goTo(3);
     }
   }
 
@@ -158,6 +175,8 @@ export function QuestionnaireForm({
 
     const index = selectedIndexFor(category.slug);
     const note = index >= 0 ? (values.nominations[index]?.note ?? "") : "";
+    const shareNote =
+      index >= 0 ? (values.nominations[index]?.shareNote ?? false) : false;
 
     const value = {
       categorySlug: category.slug,
@@ -165,6 +184,7 @@ export function QuestionnaireForm({
       recipientProfileId: student?.id ?? null,
       recipientLevelCode: levelCode,
       note,
+      shareNote,
     };
 
     if (index >= 0) update(index, value);
@@ -190,6 +210,11 @@ export function QuestionnaireForm({
 
       const result = await submitQuestionnaire({
         ...formValues,
+        photos: photos.map((photo) => ({
+          dataUrl: photo.src,
+          caption: photo.caption,
+          consent: photo.consent,
+        })),
         turnstileToken,
       });
 
@@ -200,14 +225,17 @@ export function QuestionnaireForm({
         const fieldErrors = result.error.fieldErrors;
         if (fieldErrors) {
           let goesToNominations = false;
+          let goesToPhotos = false;
           for (const [path, message] of Object.entries(fieldErrors)) {
             form.setError(path as FieldPath<QuestionnaireInput>, {
               type: "server",
               message,
             });
             if (path.startsWith("nominations")) goesToNominations = true;
+            if (path.startsWith("photos")) goesToPhotos = true;
           }
           if (goesToNominations) setStep(1);
+          else if (goesToPhotos) setStep(2);
           else if (Object.keys(fieldErrors).length > 0) setStep(0);
         }
         scrollToTop();
@@ -220,6 +248,7 @@ export function QuestionnaireForm({
     },
     (invalid: FieldErrors<QuestionnaireInput>) => {
       if (invalid.nominations) setStep(1);
+      else if (invalid.photos) setStep(2);
       else setStep(0);
       scrollToTop();
     },
@@ -311,7 +340,7 @@ export function QuestionnaireForm({
               </SelectField>
 
               <TextField
-                label="Student ID"
+                label="Matric number"
                 placeholder="e.g. 20/1234"
                 autoComplete="off"
                 autoCapitalize="characters"
@@ -517,11 +546,19 @@ export function QuestionnaireForm({
                             <TextField
                               label="One line about why (optional)"
                               placeholder="She checked on me every week of the posting."
-                              maxLength={180}
-                              hint={`${noteValue.length}/180 · This may appear on your Wrapped card.`}
+                              maxLength={280}
+                              hint={`${noteValue.length}/280 · Private unless you choose to show it.`}
                               error={rowErrors?.note?.message}
                               {...form.register(
                                 `nominations.${selectedIndex}.note`,
+                              )}
+                            />
+                            <CheckboxField
+                              containerClassName="mt-3"
+                              label="Show this note on my Wrapped card."
+                              description="Notes are private by default. Only your own Wrapped sees it, never a public page."
+                              {...form.register(
+                                `nominations.${selectedIndex}.shareNote`,
                               )}
                             />
                           </div>
@@ -541,6 +578,37 @@ export function QuestionnaireForm({
         ) : null}
 
         {step === 2 ? (
+          <div className="space-y-5">
+            <div>
+              <h2 className="font-display text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight text-deep-espresso">
+                Add photos to your Wrapped.
+              </h2>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-on-surface-variant">
+                These appear as circles on your cards. You choose the captions,
+                and you stay in control of what is shown.
+              </p>
+            </div>
+
+            {settings.max_photos_per_wrapped > 0 ? (
+              <PhotoUploader
+                max={settings.max_photos_per_wrapped}
+                photos={photos}
+                onChange={(next) => {
+                  setPhotos(next);
+                  setPhotoError(null);
+                }}
+                error={photoError}
+              />
+            ) : (
+              <p className="rounded-lg border border-outline-variant bg-surface-container-low p-4 text-[12.5px] text-on-surface-variant">
+                Photos are turned off for this campaign. You can continue
+                without them.
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {step === 3 ? (
           <div className="space-y-7">
             <div>
               <h2 className="font-display text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight text-deep-espresso">
@@ -570,7 +638,7 @@ export function QuestionnaireForm({
                     inScopeLevels.find((level) => level.code === values.levelCode)
                       ?.label ?? values.levelCode,
                   ],
-                  ["Student ID", values.studentId],
+                  ["Matric number", values.studentId],
                   ["Email", values.email],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -614,7 +682,7 @@ export function QuestionnaireForm({
                       <p className="mt-1 font-display text-[16px] font-semibold">
                         {field.recipientName}
                       </p>
-                      {field.note ? (
+                      {field.note && field.shareNote ? (
                         <p className="mt-1 text-[12.5px] leading-relaxed text-on-surface-variant">
                           &ldquo;{field.note}&rdquo;
                         </p>
@@ -623,6 +691,67 @@ export function QuestionnaireForm({
                   );
                 })}
               </ul>
+            </section>
+
+            {photos.length > 0 ? (
+              <section>
+                <div className="flex items-center justify-between">
+                  <h3 className="eyebrow text-on-surface-variant">
+                    Photos ({photos.length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => goTo(2)}
+                    className="font-mono text-[11px] uppercase tracking-[0.08em] text-primary hover:underline"
+                  >
+                    Edit
+                  </button>
+                </div>
+                <ul className="mt-3 grid grid-cols-3 gap-3">
+                  {photos.map((photo) => (
+                    <li key={photo.id} className="space-y-1.5">
+                      <div className="aspect-square overflow-hidden rounded-full ring-1 ring-gold/60">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.src}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      </div>
+                      {photo.caption ? (
+                        <p className="text-center text-[11px] leading-snug text-on-surface-variant">
+                          {photo.caption}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section>
+              <h3 className="eyebrow text-on-surface-variant">
+                Public gallery
+              </h3>
+              <div className="mt-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
+                <CheckboxField
+                  label="You may consider my Wrapped for the public gallery."
+                  description="Off by default. Published wraps show your name or an alias, never your matric number, email, private notes, or nominations received."
+                  error={errors.publishConsent?.message}
+                  {...form.register("publishConsent")}
+                />
+                {values.publishConsent ? (
+                  <TextField
+                    containerClassName="mt-3"
+                    label="Show me as (optional)"
+                    placeholder="Leave blank to use your first name"
+                    maxLength={40}
+                    hint={`${(values.publishAlias ?? "").length}/40`}
+                    error={errors.publishAlias?.message}
+                    {...form.register("publishAlias")}
+                  />
+                ) : null}
+              </div>
             </section>
 
             <div className="flex gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
@@ -652,9 +781,13 @@ export function QuestionnaireForm({
           <span />
         )}
 
-        {step < 2 ? (
+        {step < 3 ? (
           <Button onClick={() => void nextStep()} size="lg">
-            {step === 0 ? "Continue to nominations" : "Review my Wrapped"}
+            {step === 0
+              ? "Continue to nominations"
+              : step === 1
+                ? "Add photos"
+                : "Review my Wrapped"}
             <ArrowRight className="size-4" aria-hidden />
           </Button>
         ) : (
@@ -674,7 +807,7 @@ export function QuestionnaireForm({
         )}
       </div>
 
-      {step === 2 && siteKey && !turnstileToken ? (
+      {step === 3 && siteKey && !turnstileToken ? (
         <p className="text-right text-[11px] text-on-surface-variant">
           Complete the human check above to submit.
         </p>
