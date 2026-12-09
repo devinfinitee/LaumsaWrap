@@ -1,31 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Playfair_Display,
-  Poppins,
-  Spline_Sans_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const displayFont = Playfair_Display({
-  subsets: ["latin"],
+const displayFont = localFont({
+  src: [
+    {
+      path: "./fonts/playfair-normal-400_800.woff2",
+      weight: "400 800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/playfair-italic-400_700.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
   variable: "--font-playfair",
   display: "swap",
-  style: ["normal", "italic"],
-  weight: ["400", "500", "600", "700", "800"],
+  fallback: ["Iowan Old Style", "Georgia", "serif"],
 });
 
-const bodyFont = Poppins({
-  subsets: ["latin"],
+const bodyFont = localFont({
+  src: [
+    { path: "./fonts/poppins-normal-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/poppins-normal-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-normal-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-normal-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-poppins",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  fallback: ["ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
 });
 
-const monoFont = Spline_Sans_Mono({
-  subsets: ["latin"],
+const monoFont = localFont({
+  src: "./fonts/spline-normal-400.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-spline",
   display: "swap",
-  weight: ["400", "500", "600"],
+  fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
 const siteUrl =

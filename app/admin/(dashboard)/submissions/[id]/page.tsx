@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AdminPageHeader, Panel } from "@/components/admin/ui";
+import { RemoveNoteButton } from "@/components/admin/remove-note-button";
 import { SubmissionFlagControl } from "@/components/admin/submission-flag-control";
 import { StatusBadge } from "@/components/ui/badge";
 import { requireAdminPage } from "@/lib/auth";
@@ -68,9 +69,27 @@ export default async function SubmissionDetailPage({
                     ) : null}
                   </p>
                   {nomination.note ? (
-                    <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant">
-                      “{nomination.note}”
-                    </p>
+                    <>
+                      <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant">
+                        “{nomination.note}”
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-on-surface-variant">
+                          {nomination.share_note
+                            ? "Shown on the participant's Wrapped"
+                            : "Private · hidden from Wrapped"}
+                        </span>
+                        {nomination.note_flagged ? (
+                          <span className="inline-flex items-center rounded-full bg-gold/25 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-[#6b531f]">
+                            Filtered
+                          </span>
+                        ) : null}
+                        <RemoveNoteButton
+                          nominationId={nomination.id}
+                          recipientName={nomination.recipient_name}
+                        />
+                      </div>
+                    </>
                   ) : (
                     <p className="mt-1 text-[12px] italic text-on-surface-variant">
                       No note left.

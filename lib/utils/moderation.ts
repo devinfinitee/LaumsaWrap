@@ -36,17 +36,17 @@ export function cleanNote(raw: string): { text: string; flagged: boolean } {
 
   for (const word of PROFANITY) {
     const pattern = new RegExp(`\\b${word}\\b`, "gi");
-    if (pattern.test(text)) {
+    if (text.match(pattern)) {
       flagged = true;
       text = text.replace(pattern, (match) => maskWord(match));
     }
   }
 
-  if (EMAIL.test(text)) {
+  if (text.match(EMAIL)) {
     flagged = true;
     text = text.replace(EMAIL, "[email removed]");
   }
-  if (PHONE.test(text)) {
+  if (text.match(PHONE)) {
     flagged = true;
     text = text.replace(PHONE, "[number removed]");
   }

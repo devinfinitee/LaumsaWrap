@@ -8,6 +8,7 @@ import { requireAdminAction } from "@/lib/auth";
 import { getDb } from "@/lib/db/mongo";
 import {
   COLLECTIONS,
+  hex,
   objectId,
   type AnnouncementDoc,
   type AppreciationDoc,
@@ -165,6 +166,62 @@ export async function setNominationStatusAction(
   });
 
   revalidatePath("/admin/nominations");
+  return { ok: true, data: null };
+}
+
+const removeNoteSchema = z.object({
+  nominationId: z.string().trim().regex(/^[a-f0-9]{24}$/i, "Unknown nomination"),
+});
+
+/**
+ * Removes the free-text note from a nomination. The note is private data about
+ * a third party, so an admin can clear it without touching the nomination
+ * itself. The original text is recorded in the audit metadata for the record.
+ */
+export async function removeNominationNoteAction(
+  raw: unknown,
+): Promise<ActionResult> {
+  const actor = await requireAdminAction(["owner", "admin", "moderator"]);
+  if (!actor) return unauthorised();
+
+  const parsed = removeNoteSchema.safeParse(raw);
+  if (!parsed.success) return generic();
+
+  const db = await getDb();
+  if (!db) return generic();
+
+  const nominationId = objectId(parsed.data.nominationId);
+  if (!nominationId) return generic();
+
+  const nomination = await db
+    .collection<NominationDoc>(COLLECTIONS.nominations)
+    .findOne({ _id: nominationId });
+  if (!nomination) return generic();
+
+  const previousNote = nomination.note;
+
+  await db.collection<NominationDoc>(COLLECTIONS.nominations).updateOne(
+    { _id: nominationId },
+    {
+      $set: {
+        note: null,
+        share_note_on_wrapped: false,
+        note_flagged: false,
+      },
+    },
+  );
+
+  await writeAudit({
+    actor,
+    action: "nomination.note_removed",
+    entityType: "nomination",
+    entityId: parsed.data.nominationId,
+    metadata: { previous_note: previousNote },
+  });
+
+  revalidatePath("/admin/nominations");
+  revalidatePath("/admin/submissions");
+  revalidatePath(`/admin/submissions/${hex(nomination.submission_id)}`);
   return { ok: true, data: null };
 }
 

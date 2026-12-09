@@ -190,6 +190,8 @@ export type SubmissionDetail = {
     recipient_name: string;
     recipient_level: string | null;
     note: string | null;
+    note_flagged: boolean;
+    share_note: boolean;
     status: string;
     category_name: string;
     category_slug: string;
@@ -252,6 +254,8 @@ export async function getSubmissionDetail(
           ? (levelMap.get(hex(nomination.recipient_level_id)) ?? null)
           : null,
         note: nomination.note,
+        note_flagged: Boolean(nomination.note_flagged),
+        share_note: Boolean(nomination.share_note_on_wrapped),
         status: nomination.status,
         category_name: category?.name ?? "Award",
         category_slug: category?.slug ?? "",
