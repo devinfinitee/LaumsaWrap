@@ -453,7 +453,9 @@ export async function submitQuestionnaire(
         nominee_photo: row.nominee_photo ?? null,
         note: row.share_note_on_wrapped ? row.note : null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };
