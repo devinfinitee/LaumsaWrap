@@ -141,7 +141,9 @@ async function loadWrapView(
         nominee_photo: (row.nominee_photo as string | null) ?? null,
         note: includeNotes && typeof row.note === "string" ? row.note : null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };

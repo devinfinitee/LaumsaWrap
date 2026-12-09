@@ -77,7 +77,16 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 async function compressPhoto(
   file: File,
 ): Promise<{ src: string; bytes: number }> {
-  const image = await decodeImage(file);
+  let source: File | Blob = file;
+  const heic = ["image/heic", "image/heif"].includes(file.type.toLowerCase()) || /\.hei[cf]$/i.test(file.name);
+  if (heic) {
+    const convert = (await import("heic2any")).default;
+    const converted = await convert({ blob: file, toType: "image/jpeg", quality: 0.9 });
+    source = Array.isArray(converted) ? converted[0] : converted;
+  } else if (!ACCEPTED.includes(file.type.toLowerCase())) {
+    throw new Error("Choose a JPEG, PNG or WebP image.");
+  }
+  const image = await decodeImage(source instanceof File ? source : new File([source], "photo.jpg", { type: "image/jpeg" }));
   let maxSide = MAX_SIDE;
   let quality = 0.8;
   let blob = await toBlob(drawResized(image, maxSide), quality);

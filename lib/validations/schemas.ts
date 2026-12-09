@@ -278,6 +278,7 @@ export const settingsFormSchema = z.object({
   results_revealed_at: datetimeInput,
   wrapped_enabled: z.boolean(),
   wrapped_slides: z.array(z.enum(WRAPPED_SLIDE_KEYS)),
+  wrapped_awards: z.array(z.string().trim().min(1).max(60)).max(20),
   comedy_slide_label: z.string().trim().min(2).max(40),
   card_requires_full_questionnaire: z.boolean(),
   directory_search_enabled: z.boolean(),

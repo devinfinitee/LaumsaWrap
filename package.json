@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^3.10.0",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.1.0",
+    "heic2any": "^0.0.4",
     "html-to-image": "^1.11.13",
     "jose": "^6.3.0",
     "lucide-react": "^0.475.0",

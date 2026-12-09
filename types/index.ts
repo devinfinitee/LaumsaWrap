@@ -227,6 +227,7 @@ export type CampaignSettings = {
   results_revealed_at: string | null;
   wrapped_enabled: boolean;
   wrapped_slides: WrappedSlideKey[];
+  wrapped_awards: string[];
   comedy_slide_label: string;
   card_requires_full_questionnaire: boolean;
   scope_levels: string[];

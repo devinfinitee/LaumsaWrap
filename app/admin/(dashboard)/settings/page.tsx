@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import {
   AdminPageHeader,
   DataTable,
@@ -9,7 +9,7 @@ import { SettingsForm } from "@/components/admin/settings-form";
 import { AdminUsersPanel } from "@/components/admin/admin-users-panel";
 import { Notice } from "@/components/ui/notice";
 import { requireAdminPage } from "@/lib/auth";
-import { listAdminUsers, listAuditLogs } from "@/lib/data/admin";
+import { listAdminUsers, listAuditLogs, listCategoriesAdmin } from "@/lib/data/admin";
 import { getCampaignSettings } from "@/lib/data/campaign";
 import { isMongoConfigured } from "@/lib/env";
 import { formatCampaignDate } from "@/lib/settings";
@@ -21,10 +21,11 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const admin = await requireAdminPage(["owner"]);
 
-  const [settings, admins, audit] = await Promise.all([
+  const [settings, admins, audit, categories] = await Promise.all([
     getCampaignSettings(),
     listAdminUsers(),
     listAuditLogs(60),
+    listCategoriesAdmin(),
   ]);
 
   return (
@@ -46,7 +47,7 @@ export default async function SettingsPage() {
         title="Campaign configuration"
         description="Dates and times are Lagos time. Storage is UTC."
       >
-        <SettingsForm settings={settings} />
+        <SettingsForm settings={settings} categories={categories} />
       </Panel>
 
       <Panel

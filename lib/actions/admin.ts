@@ -606,6 +606,7 @@ export async function saveSettingsAction(raw: unknown): Promise<ActionResult> {
     results_revealed_at: lagosInputToIso(value.results_revealed_at),
     wrapped_enabled: value.wrapped_enabled,
     wrapped_slides: value.wrapped_slides,
+    wrapped_awards: value.wrapped_awards,
     comedy_slide_label: value.comedy_slide_label,
     card_requires_full_questionnaire: value.card_requires_full_questionnaire,
     directory_search_enabled: value.directory_search_enabled,

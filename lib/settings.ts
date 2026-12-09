@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
     "appreciation",
     "closing",
   ],
+  wrapped_awards: ["friend-of-the-year", "day-one-award", "unexpected-connection", "human-safe-space", "academic-lifeline", "posting-companion", "examination-prayer-warrior", "human-meme", "ceo-of-late-replies", "walking-google", "unsung-hero", "silent-supporter"],
   comedy_slide_label: "Human Meme",
   card_requires_full_questionnaire: false,
   scope_levels: ["100", "200", "300", "400", "500", "600"],

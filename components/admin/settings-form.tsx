@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { CampaignSettings, WrappedSlideKey } from "@/types";
+import type { AwardCategory, CampaignSettings, WrappedSlideKey } from "@/types";
 import { saveSettingsAction } from "@/lib/actions/admin";
 import {
   WRAPPED_SLIDE_KEYS,
@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 
-export function SettingsForm({ settings }: { settings: CampaignSettings }) {
+export function SettingsForm({ settings, categories }: { settings: CampaignSettings; categories: AwardCategory[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +38,7 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
     results_revealed_at: isoToLagosInput(settings.results_revealed_at),
     wrapped_enabled: settings.wrapped_enabled,
     wrapped_slides: settings.wrapped_slides,
+    wrapped_awards: settings.wrapped_awards,
     comedy_slide_label: settings.comedy_slide_label,
     card_requires_full_questionnaire: settings.card_requires_full_questionnaire,
     directory_search_enabled: settings.directory_search_enabled,
@@ -57,6 +58,15 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
         : [...current.wrapped_slides, key];
       return { ...current, wrapped_slides: list };
     });
+  }
+
+  function toggleAward(slug: string) {
+    setValues((current) => ({
+      ...current,
+      wrapped_awards: current.wrapped_awards.includes(slug)
+        ? current.wrapped_awards.filter((item) => item !== slug)
+        : [...current.wrapped_awards, slug],
+    }));
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -212,14 +222,16 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
           onChange={(event) => set("wrapped_enabled", event.target.checked)}
         />
         <div className="grid gap-2 sm:grid-cols-2">
-          {WRAPPED_SLIDE_KEYS.map((key) => (
-            <CheckboxField
-              key={key}
-              label={WRAPPED_SLIDE_LABELS[key]}
-              checked={values.wrapped_slides.includes(key)}
-              onChange={() => toggleSlide(key)}
-            />
+          {WRAPPED_SLIDE_KEYS.filter((key) => !["friend_of_the_year", "unexpected_connection", "human_meme", "academic_lifeline"].includes(key)).map((key) => (
+            <CheckboxField key={key} label={WRAPPED_SLIDE_LABELS[key]} checked={values.wrapped_slides.includes(key)} onChange={() => toggleSlide(key)} />
           ))}
+        </div>
+        <div>
+          <p className="mb-2 text-[12px] font-semibold text-on-surface">Award sections</p>
+          <p className="mb-3 text-[11px] text-on-surface-variant">Choose which individual award sections can appear on participants’ Wrapped cards.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {categories.map((category) => <CheckboxField key={category.slug} label={category.name} checked={values.wrapped_awards.includes(category.slug)} onChange={() => toggleAward(category.slug)} />)}
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField

@@ -8,11 +8,16 @@ const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 15 * 1024 * 1024;
 
 async function compress(file: File): Promise<string> {
-  if (!ACCEPTED.includes(file.type) && !/\.hei[cf]$/i.test(file.name)) {
-    throw new Error("Choose a JPEG, PNG or WebP image.");
-  }
   if (file.size > MAX_BYTES) throw new Error("Choose an image under 15 MB.");
-  const url = URL.createObjectURL(file);
+  const heic = ["image/heic", "image/heif"].includes(file.type.toLowerCase()) || /\.hei[cf]$/i.test(file.name);
+  if (!ACCEPTED.includes(file.type.toLowerCase()) && !heic) throw new Error("Choose a JPEG, PNG, WebP or HEIC image.");
+  let source: Blob = file;
+  if (heic) {
+    const converter = (await import("heic2any")).default;
+    const converted = await converter({ blob: file, toType: "image/jpeg", quality: 0.9 });
+    source = Array.isArray(converted) ? converted[0] : converted;
+  }
+  const url = URL.createObjectURL(source);
   try {
     const image = new Image();
     image.src = url;
@@ -66,7 +71,7 @@ export function NomineePhotoInput({ value, onChange, error }: { value: string; o
       </Button>
       {value ? <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}><Trash2 className="size-4" aria-hidden />Remove</Button> : null}
     </div>
-    <p className="text-[11px] text-on-surface-variant">JPEG, PNG or WebP; compressed and location metadata removed.</p>
+    <p className="text-[11px] text-on-surface-variant">JPEG, PNG, WebP or HEIC; compressed and location metadata removed.</p>
     {localError || error ? <p role="alert" className="text-[11.5px] text-on-error-container">{localError || error}</p> : null}
   </div>;
 }

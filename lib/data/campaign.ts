@@ -324,7 +324,9 @@ export function buildWrappedSlides(input: {
     nominee_photo?: string | null;
     note: string | null;
     category: {
+      slug: string;
       name: string;
+      sort_order: number;
       wrapped_slide_key: string | null;
     };
   }>;
@@ -342,9 +344,16 @@ export function buildWrappedSlides(input: {
     .filter((note) => note.length > 0)
     .slice(0, 2);
   const enabled = settings.wrapped_slides;
+  const awardSlideKeys: WrappedSlideKey[] = ["friend_of_the_year", "unexpected_connection", "human_meme", "academic_lifeline"];
+  const orderedEnabled = enabled.some((key) => awardSlideKeys.includes(key))
+    ? enabled
+    : enabled.includes("closing")
+      ? [...enabled.slice(0, enabled.indexOf("closing")), "friend_of_the_year" as const, ...enabled.slice(enabled.indexOf("closing"))]
+      : [...enabled, "friend_of_the_year" as const];
   const slides: WrappedSlide[] = [];
 
-  for (const key of enabled) {
+  let awardSectionsAdded = false;
+  for (const key of orderedEnabled) {
     if (key === "cover") {
       slides.push({
         kind: "cover",
@@ -385,22 +394,23 @@ export function buildWrappedSlides(input: {
       continue;
     }
 
-    const match = nominations.find(
-      (nomination) => nomination.category.wrapped_slide_key === key,
-    );
-    if (!match) continue;
-
-    slides.push({
-      kind: "award",
-      slideKey: key,
-      label:
-        key === "human_meme" ? settings.comedy_slide_label : match.category.name,
-      categoryName: match.category.name,
-      recipientName: match.recipient_name,
-      nomineePhoto: match.nominee_photo ?? null,
-      note: match.note,
-      tone: TONES[key] ?? "burgundy",
-    });
+    if (!awardSectionsAdded) {
+      awardSectionsAdded = true;
+      for (const nomination of [...nominations].sort((a, b) => a.category.sort_order - b.category.sort_order)) {
+        if (!settings.wrapped_awards.includes(nomination.category.slug)) continue;
+        const key = (nomination.category.wrapped_slide_key ?? "friend_of_the_year") as WrappedSlideKey;
+        slides.push({
+          kind: "award",
+          slideKey: key,
+          label: key === "human_meme" ? settings.comedy_slide_label : nomination.category.name,
+          categoryName: nomination.category.name,
+          recipientName: nomination.recipient_name,
+          nomineePhoto: nomination.nominee_photo ?? null,
+          note: nomination.note,
+          tone: TONES[key] ?? "burgundy",
+        });
+      }
+    }
   }
 
   if (slides.length === 0) {
@@ -461,7 +471,9 @@ export async function getWrappedView(
         nominee_photo: (row.nominee_photo as string | null) ?? null,
         note: typeof row.note === "string" ? row.note : null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };
