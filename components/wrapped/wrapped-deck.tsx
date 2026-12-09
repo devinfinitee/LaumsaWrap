@@ -578,47 +578,13 @@ export function WrappedSlideCard({
             />
           </div>
 
-          <div>
-            <p
-              style={{
-                fontSize: 28,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: palette.accent,
-              }}
-            >
-              Goes to
-            </p>
-            <p
-              className="font-display"
-              style={{
-                fontSize: nameSize,
-                lineHeight: 0.96,
-                letterSpacing: "-0.03em",
-                marginTop: 18,
-              }}
-            >
-              {name}
-            </p>
-
-            {slide.note ? (
-              <p
-                className="font-display"
-                style={{
-                  fontSize: 34,
-                  fontStyle: "italic",
-                  lineHeight: 1.3,
-                  marginTop: 32,
-                  color: palette.muted,
-                  display: "-webkit-box",
-                  WebkitLineClamp: 5,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
-                &ldquo;{slide.note}&rdquo;
-              </p>
+          <div style={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", overflow: "hidden" }}>
+            <p className="font-display" style={{ fontSize: nameSize, lineHeight: 1.05, letterSpacing: "-0.03em", maxWidth: "100%", overflowWrap: "anywhere" }}>{name}</p>
+            {slide.nomineePhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={slide.nomineePhoto} alt={`Photo of ${name}`} style={{ width: 420, height: 420, maxWidth: "70%", objectFit: "cover", borderRadius: "50%", marginTop: 30, marginBottom: 24, flexShrink: 0 }} />
             ) : null}
+            {slide.note ? <p className="font-display" style={{ fontSize: slide.note.length > 190 ? 27 : slide.note.length > 120 ? 31 : 36, fontStyle: "italic", lineHeight: 1.3, color: palette.muted, maxWidth: "92%", overflowWrap: "anywhere", wordBreak: "break-word" }}>&ldquo;{slide.note}&rdquo;</p> : null}
           </div>
 
           <div

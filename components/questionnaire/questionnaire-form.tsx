@@ -40,6 +40,7 @@ import { Notice } from "@/components/ui/notice";
 import { StudentCombobox } from "./student-combobox";
 import { TurnstileWidget } from "./turnstile";
 import { PhotoUploader, type DraftPhoto } from "./photo-uploader";
+import { NomineePhotoInput } from "./nominee-photo-input";
 import { cn } from "@/lib/utils/text";
 
 const STEP_LABELS = ["About you", "Nominations", "Photos", "Review"] as const;
@@ -182,6 +183,7 @@ export function QuestionnaireForm({
       recipientProfileId: student?.id ?? null,
       recipientLevelCode: levelCode,
       note,
+      nomineePhoto: index >= 0 ? (values.nominations[index]?.nomineePhoto ?? "") : "",
       shareNote: true,
     };
 
@@ -540,6 +542,12 @@ export function QuestionnaireForm({
                         ) : null}
 
                         {selected ? (
+                          <>
+                          <NomineePhotoInput
+                            value={values.nominations[selectedIndex]?.nomineePhoto ?? ""}
+                            onChange={(value) => form.setValue(`nominations.${selectedIndex}.nomineePhoto`, value, { shouldDirty: true })}
+                            error={rowErrors?.nomineePhoto?.message}
+                          />
                           <div className="mt-3">
                             <TextField
                               label="What do you appreciate about them? (optional)"
@@ -552,6 +560,7 @@ export function QuestionnaireForm({
                               )}
                             />
                           </div>
+                          </>
                         ) : (
                           <p className="mt-2 text-[11px] leading-relaxed text-on-surface-variant">
                             Can&apos;t find them? Type their full name and choose

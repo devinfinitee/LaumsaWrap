@@ -178,6 +178,7 @@ export type WrappedSlide =
       label: string;
       categoryName: string;
       recipientName: string;
+      nomineePhoto: string | null;
       note: string | null;
       tone: "burgundy" | "rose" | "gold" | "espresso";
     }

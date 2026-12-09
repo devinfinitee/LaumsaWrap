@@ -81,6 +81,7 @@ export type NominationDoc = {
   recipient_name: string;
   recipient_level_id: ObjectId | null;
   note: string | null;
+  nominee_photo?: string | null;
   share_note_on_wrapped?: boolean;
   note_flagged?: boolean;
   status: "pending" | "valid" | "invalid";

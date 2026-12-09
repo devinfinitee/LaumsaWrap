@@ -1,4 +1,4 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import { normalizeName } from "@/lib/utils/text";
 import { WRAPPED_SLIDE_KEYS } from "@/lib/settings";
 
@@ -78,6 +78,12 @@ export const nominationInputSchema = z.object({
   recipientProfileId: objectId.nullish(),
   recipientLevelCode: z.string().nullish(),
   note: optionalNote,
+  nomineePhoto: z
+    .string()
+    .max(1_600_000)
+    .regex(/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/)
+    .refine((value) => value.length > 0, "Add a photo of the nominee")
+    .default(""),
   /** The note is private unless the participant opts in to showing it. */
   shareNote: z.boolean().optional().default(false),
 });

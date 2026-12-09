@@ -138,6 +138,7 @@ async function loadWrapView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name,
+        nominee_photo: (row.nominee_photo as string | null) ?? null,
         note: includeNotes && typeof row.note === "string" ? row.note : null,
         category: {
           name: category.name,

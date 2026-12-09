@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { cache } from "react";
 import type {
   AcademicLevel,
@@ -321,6 +321,7 @@ export function buildWrappedSlides(input: {
   settings: CampaignSettings;
   nominations: Array<{
     recipient_name: string;
+    nominee_photo?: string | null;
     note: string | null;
     category: {
       name: string;
@@ -396,6 +397,7 @@ export function buildWrappedSlides(input: {
         key === "human_meme" ? settings.comedy_slide_label : match.category.name,
       categoryName: match.category.name,
       recipientName: match.recipient_name,
+      nomineePhoto: match.nominee_photo ?? null,
       note: match.note,
       tone: TONES[key] ?? "burgundy",
     });
@@ -456,6 +458,7 @@ export async function getWrappedView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name as string,
+        nominee_photo: (row.nominee_photo as string | null) ?? null,
         note: typeof row.note === "string" ? row.note : null,
         category: {
           name: category.name,

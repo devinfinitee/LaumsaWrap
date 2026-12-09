@@ -185,6 +185,15 @@ export async function submitQuestionnaire(
     };
   }
 
+  let nomineePhotoBytes = 0;
+  for (const [index, nomination] of input.nominations.entries()) {
+    if (!nomination.nomineePhoto) continue;
+    const decoded = decodePhotoDataUrl(nomination.nomineePhoto);
+    if (!decoded) return { ok: false, error: { message: "A nominee photo could not be read. Please choose another image.", fieldErrors: { [`nominations.${index}.nomineePhoto`]: "Unsupported image or over 1 MB" } } };
+    nomineePhotoBytes += decoded.buffer.byteLength;
+  }
+  if (nomineePhotoBytes > 12 * MAX_PHOTO_BYTES) return { ok: false, error: { message: "Nominee photos are too large together. Try smaller images." } };
+
   const photos: Array<{ src: string; caption: string | null }> = [];
   let totalPhotoBytes = 0;
   for (const [index, photo] of photoInputs.entries()) {
@@ -409,6 +418,7 @@ export async function submitQuestionnaire(
       recipient_name: nomination.recipientName.trim(),
       recipient_level_id: recipientLevelId ?? null,
       note: cleaned.text || null,
+      nominee_photo: nomination.nomineePhoto || null,
       share_note_on_wrapped: Boolean(nomination.shareNote),
       note_flagged: cleaned.flagged,
       status: "pending",
@@ -440,6 +450,7 @@ export async function submitQuestionnaire(
       )!;
       return {
         recipient_name: row.recipient_name,
+        nominee_photo: row.nominee_photo ?? null,
         note: row.share_note_on_wrapped ? row.note : null,
         category: {
           name: category.name,
