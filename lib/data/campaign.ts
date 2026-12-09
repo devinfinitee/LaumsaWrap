@@ -336,6 +336,10 @@ export function buildWrappedSlides(input: {
 }): WrappedSlide[] {
   const { participantName, settings, nominations, appreciation } = input;
   const photos = (input.photos ?? []).filter((photo) => Boolean(photo.src));
+  const quotes = nominations
+    .map((nomination) => (nomination.note ?? "").trim())
+    .filter((note) => note.length > 0)
+    .slice(0, 2);
   const enabled = settings.wrapped_slides;
   const slides: WrappedSlide[] = [];
 
@@ -363,7 +367,7 @@ export function buildWrappedSlides(input: {
 
     if (key === "photos") {
       if (photos.length > 0) {
-        slides.push({ kind: "photos", photos });
+        slides.push({ kind: "photos", photos, quotes });
       }
       continue;
     }
@@ -452,10 +456,7 @@ export async function getWrappedView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name as string,
-        note:
-          row.share_note_on_wrapped && typeof row.note === "string"
-            ? row.note
-            : null,
+        note: typeof row.note === "string" ? row.note : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,

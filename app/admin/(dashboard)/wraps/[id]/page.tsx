@@ -15,14 +15,16 @@ export const metadata: Metadata = {
 };
 
 const STATUS_LABEL = {
-  private: "Private",
+  draft: "Draft",
   published: "Published",
+  unpublished: "Unpublished",
   hidden: "Hidden",
 } as const;
 
 const STATUS_TONE = {
-  private: "neutral",
+  draft: "neutral",
   published: "success",
+  unpublished: "gold",
   hidden: "warning",
 } as const;
 
@@ -68,6 +70,17 @@ export default async function AdminWrapDetailPage({
             association={view.association}
             socialDirector={view.socialDirector}
             published={view.listing_status === "published"}
+            share={{
+              wrapId: view.id,
+              publicPath: `/wraps/${view.id}`,
+              canCopyLink:
+                view.display_status === "published" && hasConsent,
+              blockedReason: !hasConsent
+                ? "No publication consent. Download is allowed, but the public link cannot be shared."
+                : view.display_status !== "published"
+                  ? "Publish this card before copying its public link."
+                  : undefined,
+            }}
           />
         </Panel>
 
@@ -76,9 +89,21 @@ export default async function AdminWrapDetailPage({
             <div className="flex items-center justify-between gap-3">
               <dt className="text-on-surface-variant">Listing</dt>
               <dd>
-                <Badge tone={STATUS_TONE[view.listing_status]}>
-                  {STATUS_LABEL[view.listing_status]}
+                <Badge tone={STATUS_TONE[view.display_status]}>
+                  {STATUS_LABEL[view.display_status]}
                 </Badge>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-on-surface-variant">Generated</dt>
+              <dd className="text-right">
+                {view.created_at
+                  ? new Date(view.created_at).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })
+                  : "—"}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">

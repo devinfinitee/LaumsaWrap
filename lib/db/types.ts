@@ -142,6 +142,7 @@ export type WrappedDoc = {
   listing_status?: "private" | "published" | "hidden";
   published_at?: Date | null;
   published_by?: ObjectId | null;
+  unpublished_at?: Date | null;
   flag_reason?: string | null;
   is_published: boolean;
   view_count: number;

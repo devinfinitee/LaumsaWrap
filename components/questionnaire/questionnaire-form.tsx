@@ -175,8 +175,6 @@ export function QuestionnaireForm({
 
     const index = selectedIndexFor(category.slug);
     const note = index >= 0 ? (values.nominations[index]?.note ?? "") : "";
-    const shareNote =
-      index >= 0 ? (values.nominations[index]?.shareNote ?? false) : false;
 
     const value = {
       categorySlug: category.slug,
@@ -184,7 +182,7 @@ export function QuestionnaireForm({
       recipientProfileId: student?.id ?? null,
       recipientLevelCode: levelCode,
       note,
-      shareNote,
+      shareNote: true,
     };
 
     if (index >= 0) update(index, value);
@@ -544,21 +542,13 @@ export function QuestionnaireForm({
                         {selected ? (
                           <div className="mt-3">
                             <TextField
-                              label="One line about why (optional)"
+                              label="What do you appreciate about them? (optional)"
                               placeholder="She checked on me every week of the posting."
                               maxLength={280}
-                              hint={`${noteValue.length}/280 · Private unless you choose to show it.`}
+                              hint={`${noteValue.length}/280 · Appears with your photos on your Wrapped card.`}
                               error={rowErrors?.note?.message}
                               {...form.register(
                                 `nominations.${selectedIndex}.note`,
-                              )}
-                            />
-                            <CheckboxField
-                              containerClassName="mt-3"
-                              label="Show this note on my Wrapped card."
-                              description="Notes are private by default. Only your own Wrapped sees it, never a public page."
-                              {...form.register(
-                                `nominations.${selectedIndex}.shareNote`,
                               )}
                             />
                           </div>
@@ -682,7 +672,7 @@ export function QuestionnaireForm({
                       <p className="mt-1 font-display text-[16px] font-semibold">
                         {field.recipientName}
                       </p>
-                      {field.note && field.shareNote ? (
+                      {field.note ? (
                         <p className="mt-1 text-[12.5px] leading-relaxed text-on-surface-variant">
                           &ldquo;{field.note}&rdquo;
                         </p>

@@ -11,19 +11,30 @@ import {
 } from "@/lib/actions/wraps";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DataTable, tdClass, thClass } from "@/components/admin/ui";
+import { DataTable, tdClass } from "@/components/admin/ui";
 import { cn } from "@/lib/utils/text";
 
-function statusTone(status: WrapListRow["listing_status"]) {
+function statusTone(status: WrapListRow["status"]) {
   if (status === "published") return "success" as const;
   if (status === "hidden") return "warning" as const;
+  if (status === "unpublished") return "gold" as const;
   return "neutral" as const;
 }
 
-function statusLabel(status: WrapListRow["listing_status"]) {
+function statusLabel(status: WrapListRow["status"]) {
   if (status === "published") return "Published";
   if (status === "hidden") return "Hidden";
-  return "Private";
+  if (status === "unpublished") return "Unpublished";
+  return "Draft";
+}
+
+function formatDay(value: string | null): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function WrapsTable({ rows }: { rows: WrapListRow[] }) {
@@ -144,7 +155,17 @@ export function WrapsTable({ rows }: { rows: WrapListRow[] }) {
         <p className="text-[12px] font-medium text-primary">{message}</p>
       ) : null}
 
-      <DataTable head={["", "Participant", "Level", "Consent", "Status", "Photos", "Actions"]}>
+      <DataTable
+        head={[
+          "",
+          "Participant",
+          "Level",
+          "Consent",
+          "Status",
+          "Generated",
+          "Actions",
+        ]}
+      >
         {rows.map((row) => (
           <tr key={row.id} className={cn(row.flagged && "bg-gold/10")}>
             <td className={tdClass}>
@@ -186,13 +207,26 @@ export function WrapsTable({ rows }: { rows: WrapListRow[] }) {
               )}
             </td>
             <td className={tdClass}>
-              <Badge tone={statusTone(row.listing_status)}>
-                {statusLabel(row.listing_status)}
+              <Badge tone={statusTone(row.status)}>
+                {statusLabel(row.status)}
               </Badge>
+              {row.has_photos ? (
+                <p className="mt-1 text-[10.5px] text-on-surface-variant">
+                  With photos
+                </p>
+              ) : null}
             </td>
-            <td className={tdClass}>{row.has_photos ? "Yes" : "—"}</td>
+            <td className={tdClass}>
+              <span className="tabular-nums">{formatDay(row.created_at)}</span>
+            </td>
             <td className={tdClass}>
               <div className="flex flex-wrap gap-1.5">
+                <Link
+                  href={`/admin/wraps/${row.id}`}
+                  className="inline-flex h-8 items-center rounded-md border border-outline-variant px-2.5 text-[12px] font-medium text-on-surface hover:border-primary hover:text-primary"
+                >
+                  Share / preview
+                </Link>
                 {row.listing_status !== "published" ? (
                   <Button
                     size="sm"

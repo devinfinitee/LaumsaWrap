@@ -50,7 +50,7 @@ export default async function AdminWrapsPage({
       <AdminPageHeader
         eyebrow="Wrap access"
         title="Wrapped cards"
-        description="Preview, download, publish and hide generated Wrapped cards. Publishing is blocked until the participant records consent."
+        description="Every generated card, whatever its status. Preview, download the PNG, and share the public link once the participant has consented and the card is published."
       />
 
       {!configured ? (
@@ -87,7 +87,7 @@ export default async function AdminWrapsPage({
             Status
           </label>
           <select id="status" name="status" defaultValue={status} className={`${selectClass} mt-1.5 block`}>
-            {["all", "private", "published", "hidden"].map((value) => (
+            {["all", "draft", "published", "unpublished", "hidden"].map((value) => (
               <option key={value} value={value}>
                 {value}
               </option>

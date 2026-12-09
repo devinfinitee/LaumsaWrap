@@ -184,6 +184,7 @@ export type WrappedSlide =
   | {
       kind: "photos";
       photos: WrappedPhoto[];
+      quotes: string[];
     }
   | {
       kind: "appreciation";

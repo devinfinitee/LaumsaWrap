@@ -24,6 +24,13 @@ import type { CampaignSettings, WrappedSlide } from "@/types";
 
 export type WrapStatus = "private" | "published" | "hidden";
 
+/** What the dashboard shows. Draft = never published, Unpublished = removed. */
+export type WrapDisplayStatus =
+  | "draft"
+  | "published"
+  | "unpublished"
+  | "hidden";
+
 export type WrapListRow = {
   id: string;
   participant_name: string;
@@ -31,6 +38,7 @@ export type WrapListRow = {
   level_label: string | null;
   alias: string | null;
   listing_status: WrapStatus;
+  status: WrapDisplayStatus;
   publish_consent_at: string | null;
   has_consent: boolean;
   has_photos: boolean;
@@ -45,9 +53,11 @@ export type WrapAdminView = {
   display_name: string;
   alias: string | null;
   listing_status: WrapStatus;
+  display_status: WrapDisplayStatus;
   publish_consent_at: string | null;
   publish_consent_version: string | null;
   flag_reason: string | null;
+  created_at: string | null;
   slides: WrappedSlide[];
   association: string;
   year: number;
@@ -73,6 +83,13 @@ export type WrapFilters = {
 
 function statusOf(doc: WrappedDoc): WrapStatus {
   return doc.listing_status ?? "private";
+}
+
+function displayStatusOf(doc: WrappedDoc): WrapDisplayStatus {
+  const raw = statusOf(doc);
+  if (raw === "published") return "published";
+  if (raw === "hidden") return "hidden";
+  return doc.unpublished_at ? "unpublished" : "draft";
 }
 
 function firstNameOf(name: string): string {
@@ -121,8 +138,7 @@ async function loadWrapView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name,
-        note:
-          includeNotes && row.share_note_on_wrapped ? row.note : null,
+        note: includeNotes && typeof row.note === "string" ? row.note : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,
@@ -206,11 +222,12 @@ export async function listWraps(
     if (!profile) continue;
     const profileLevel = levelById.get(hex(profile.academic_level_id));
     const rowStatus = statusOf(wrapped);
+    const displayStatus = displayStatusOf(wrapped);
     const hasConsent = Boolean(wrapped.publish_consent_at);
     const isFlagged = Boolean(wrapped.flag_reason);
     const displayName = displayNameOf(profile, wrapped);
 
-    if (status !== "all" && rowStatus !== status) continue;
+    if (status !== "all" && displayStatus !== status) continue;
     if (level !== "all" && profileLevel?.code !== level) continue;
     if (consent === "yes" && !hasConsent) continue;
     if (consent === "no" && hasConsent) continue;
@@ -231,6 +248,7 @@ export async function listWraps(
       level_label: profileLevel?.label ?? null,
       alias: wrapped.publish_alias ?? null,
       listing_status: rowStatus,
+      status: displayStatus,
       publish_consent_at: iso(wrapped.publish_consent_at),
       has_consent: hasConsent,
       has_photos: Array.isArray(wrapped.photos) && wrapped.photos.length > 0,
@@ -265,9 +283,11 @@ export async function getWrapAdminView(
     display_name: displayNameOf(view.profile, wrapped),
     alias: wrapped.publish_alias ?? null,
     listing_status: statusOf(wrapped),
+    display_status: displayStatusOf(wrapped),
     publish_consent_at: iso(wrapped.publish_consent_at),
     publish_consent_version: wrapped.publish_consent_version ?? null,
     flag_reason: wrapped.flag_reason ?? null,
+    created_at: iso(wrapped.created_at),
     slides: view.slides,
     association: view.settings.association_name,
     year: view.settings.campaign_year,

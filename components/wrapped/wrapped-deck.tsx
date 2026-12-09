@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   Globe2,
   LockKeyhole,
@@ -13,46 +13,33 @@ import type { WrappedSlide } from "@/types";
 import { Button } from "@/components/ui/button";
 import { cn, truncate } from "@/lib/utils/text";
 import { SITE_CONFIG } from "@/lib/site-config";
-
-const GRAIN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E\")";
+import { recordWrapShareAction } from "@/lib/actions/wraps";
 
 // Brand hexes are explicit so exported cards stay correct regardless of the
-// app's Tailwind theme.
+// app's Tailwind theme. They mirror the admin sign-in card.
 const BRAND = {
-  burgundy: "#803B4A",
+  burgundy: "#642534",
   rose: "#D5A89A",
   gold: "#D6B56D",
   espresso: "#291D1C",
+  espressoSoft: "#3A2D2C",
   cream: "#F3E9DC",
 } as const;
 
-const TONES = {
-  burgundy: {
-    background: BRAND.burgundy,
-    foreground: BRAND.cream,
-    accent: BRAND.gold,
-    muted: "rgba(243,233,220,0.62)",
-  },
-  rose: {
-    background: BRAND.rose,
-    foreground: BRAND.espresso,
-    accent: BRAND.burgundy,
-    muted: "rgba(41,29,28,0.6)",
-  },
-  gold: {
-    background: BRAND.gold,
-    foreground: BRAND.espresso,
-    accent: BRAND.burgundy,
-    muted: "rgba(41,29,28,0.6)",
-  },
-  espresso: {
-    background: BRAND.espresso,
-    foreground: BRAND.cream,
-    accent: BRAND.rose,
-    muted: "rgba(243,233,220,0.55)",
-  },
+const PALETTE = {
+  background: BRAND.espresso,
+  foreground: BRAND.cream,
+  accent: BRAND.gold,
+  muted: BRAND.rose,
+  divider: "rgba(214,181,109,0.55)",
 } as const;
+
+export type WrappedShareConfig = {
+  wrapId: string;
+  publicPath: string;
+  canCopyLink: boolean;
+  blockedReason?: string;
+};
 
 /** html-to-image can capture before images decode. Wait for every <img> first. */
 async function waitForImages(node: HTMLElement): Promise<void> {
@@ -80,6 +67,7 @@ export function WrappedDeck({
   association,
   socialDirector,
   published = false,
+  share,
 }: {
   slides: WrappedSlide[];
   participantName: string;
@@ -87,11 +75,14 @@ export function WrappedDeck({
   association: string;
   socialDirector: string;
   published?: boolean;
+  share?: WrappedShareConfig;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const exportRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState<number | "all" | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -188,8 +179,95 @@ export function WrappedDeck({
 
   const active = slides[index];
 
+  async function copyShareLink() {
+    if (!share) return;
+    setShareError(null);
+    setShareMessage(null);
+    const result = await recordWrapShareAction({
+      wrapId: share.wrapId,
+      channel: "copy",
+    });
+    if (!result.ok) {
+      setShareError(result.error.message);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(
+        new URL(result.data.path, window.location.origin).toString(),
+      );
+      setShareMessage("Public link copied. Paste it into your chat or post.");
+    } catch {
+      setShareError(
+        "The link could not be copied. Open the published card and copy its address.",
+      );
+    }
+  }
+
+  async function shareDownload() {
+    if (!share) return;
+    setShareError(null);
+    setShareMessage(null);
+    await downloadAll();
+    const result = await recordWrapShareAction({
+      wrapId: share.wrapId,
+      channel: "download",
+    });
+    if (!result.ok) {
+      setShareError(result.error.message);
+      return;
+    }
+    setShareMessage("PNG downloaded and the share was logged.");
+  }
+
   return (
     <div>
+      {share ? (
+        <div className="mb-4 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+            Share this card
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              onClick={() => void copyShareLink()}
+              disabled={!share.canCopyLink}
+              title={
+                share.canCopyLink
+                  ? undefined
+                  : share.blockedReason ?? "Sharing is blocked"
+              }
+            >
+              <Copy className="size-3.5" aria-hidden />
+              Copy public link
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void shareDownload()}
+              disabled={busy !== null}
+            >
+              <Download className="size-3.5" aria-hidden />
+              {busy === "all" ? "Downloading…" : "Download PNG"}
+            </Button>
+          </div>
+          {!share.canCopyLink && share.blockedReason ? (
+            <p className="mt-2 text-[11.5px] leading-relaxed text-on-surface-variant">
+              {share.blockedReason}
+            </p>
+          ) : null}
+          {shareError ? (
+            <p role="alert" className="mt-2 text-[11.5px] font-medium text-on-error-container">
+              {shareError}
+            </p>
+          ) : null}
+          {shareMessage ? (
+            <p className="mt-2 text-[11.5px] font-medium text-primary">
+              {shareMessage}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div
         className="grid gap-1.5"
         style={{ gridTemplateColumns: `repeat(${slides.length}, minmax(0, 1fr))` }}
@@ -359,7 +437,7 @@ function SlidePreview({
   return (
     <div
       ref={containerRef}
-      className="relative w-full overflow-hidden rounded-xl border border-outline-variant shadow-[0_24px_60px_-30px_rgba(41,29,28,0.45)]"
+      className="relative w-full overflow-hidden rounded-xl border border-espresso-soft shadow-[0_24px_60px_-30px_rgba(41,29,28,0.55)]"
       style={{ aspectRatio: "9 / 16", background: slideBackground(slide) }}
     >
       <div
@@ -398,12 +476,7 @@ export function WrappedSlideCard({
   participantName: string;
   bare?: boolean;
 }) {
-  const tone =
-    slide.kind === "award" ? TONES[slide.tone] : TONES.espresso;
-  const palette =
-    slide.kind === "appreciation"
-      ? { ...TONES.rose, background: BRAND.cream, foreground: BRAND.espresso }
-      : tone;
+  const palette = PALETTE;
 
   const body = (() => {
     if (slide.kind === "cover") {
@@ -568,8 +641,19 @@ export function WrappedSlideCard({
 
     if (slide.kind === "photos") {
       const list = slide.photos.slice(0, 3);
-      const size = list.length === 1 ? 640 : list.length === 2 ? 520 : 486;
-      const gap = list.length === 1 ? 32 : 18;
+      const quotes = (slide.quotes ?? []).slice(0, 2);
+      const size =
+        quotes.length > 0
+          ? list.length === 1
+            ? 440
+            : list.length === 2
+              ? 330
+              : 300
+          : list.length === 1
+            ? 640
+            : list.length === 2
+              ? 480
+              : 420;
 
       return (
         <div
@@ -578,34 +662,24 @@ export function WrappedSlideCard({
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            gap,
+            gap: quotes.length > 0 ? 36 : 24,
           }}
         >
-          {list.map((photo, photoIndex) => {
-            let offset: CSSProperties;
-            if (list.length === 1) {
-              offset = { alignSelf: "center" };
-            } else if (list.length === 2) {
-              offset =
-                photoIndex === 0
-                  ? { alignSelf: "flex-start", marginLeft: 16 }
-                  : { alignSelf: "flex-end", marginRight: 16, marginTop: -28 };
-            } else {
-              offset =
-                photoIndex === 0
-                  ? { alignSelf: "flex-start", marginLeft: 4 }
-                  : photoIndex === 1
-                    ? { alignSelf: "flex-end", marginRight: 4, marginTop: -70 }
-                    : { alignSelf: "center", marginTop: -70 };
-            }
-
-            return (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 22,
+            }}
+          >
+            {list.map((photo, photoIndex) => (
               <figure
                 key={photoIndex}
                 style={{
                   margin: 0,
                   width: size,
-                  ...offset,
                 }}
               >
                 <div
@@ -633,9 +707,9 @@ export function WrappedSlideCard({
                   <figcaption
                     className="font-display"
                     style={{
-                      marginTop: 14,
+                      marginTop: 12,
                       textAlign: "center",
-                      fontSize: 28,
+                      fontSize: 24,
                       lineHeight: 1.3,
                       fontStyle: "italic",
                       color: palette.muted,
@@ -645,8 +719,42 @@ export function WrappedSlideCard({
                   </figcaption>
                 ) : null}
               </figure>
-            );
-          })}
+            ))}
+          </div>
+
+          {quotes.length > 0 ? (
+            <div>
+              <p
+                style={{
+                  fontSize: 22,
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: palette.accent,
+                }}
+              >
+                What you appreciate
+              </p>
+              {quotes.map((quote, quoteIndex) => (
+                <p
+                  key={quoteIndex}
+                  className="font-display"
+                  style={{
+                    fontSize: quotes.length > 1 ? 34 : 42,
+                    lineHeight: 1.32,
+                    fontStyle: "italic",
+                    marginTop: 18,
+                    color: palette.foreground,
+                    display: "-webkit-box",
+                    WebkitLineClamp: quotes.length > 1 ? 3 : 5,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }}
+                >
+                  &ldquo;{quote}&rdquo;
+                </p>
+              ))}
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -788,17 +896,6 @@ export function WrappedSlideCard({
       }}
     >
       <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: GRAIN,
-          opacity: 0.08,
-          pointerEvents: "none",
-        }}
-      />
-
-      <div
         style={{
           position: "relative",
           zIndex: 1,
@@ -917,17 +1014,15 @@ export function WrappedSlideCard({
   );
 }
 
-export function slideBackground(slide: WrappedSlide): string {
-  if (slide.kind === "appreciation") return BRAND.cream;
-  if (slide.kind === "award") return TONES[slide.tone].background;
-  return TONES.espresso.background;
+export function slideBackground(_slide: WrappedSlide): string {
+  return BRAND.espresso;
 }
 
 function slideName(slide: WrappedSlide): string {
   if (slide.kind === "cover") return "Cover";
   if (slide.kind === "closing") return "Closing";
   if (slide.kind === "appreciation") return "Appreciation";
-  if (slide.kind === "photos") return "Photos";
+  if (slide.kind === "photos") return "Photos & words";
   return slide.label;
 }
 
