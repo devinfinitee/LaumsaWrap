@@ -63,7 +63,7 @@ export function NomineePhotoInput({ value, onChange, error }: { value: string; o
   return <div className="mt-4 space-y-2">
     <p className="text-[12px] font-medium text-on-surface">Nominee photo</p>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {value ? <img src={value} alt="Nominee preview" className="size-16 rounded-full object-cover ring-2 ring-gold/60" /> : null}
       <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}

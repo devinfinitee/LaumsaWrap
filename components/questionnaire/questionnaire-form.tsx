@@ -239,7 +239,7 @@ export function QuestionnaireForm({
           void nextStep();
         }
       }}
-      className="space-y-6"
+      className="w-full min-w-0 max-w-full space-y-6"
       noValidate
     >
       <input
@@ -266,7 +266,7 @@ export function QuestionnaireForm({
         </Notice>
       ) : null}
 
-      <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 sm:p-7">
+      <div className="w-full min-w-0 max-w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-7">
         {step === 0 ? (
           <div className="space-y-6">
             <div>
@@ -388,7 +388,7 @@ export function QuestionnaireForm({
                   <div
                     key={category.id}
                     className={cn(
-                      "overflow-visible rounded-lg border transition-colors",
+                      "w-full min-w-0 overflow-visible rounded-lg border transition-colors",
                       open
                         ? "border-primary/40 bg-surface-container-lowest"
                         : "border-outline-variant bg-surface-container-low",
@@ -418,7 +418,7 @@ export function QuestionnaireForm({
 
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-display text-[16px] font-semibold leading-tight text-on-surface">
+                          <span className="break-words font-display text-[16px] font-semibold leading-tight text-on-surface">
                             {category.name}
                           </span>
                           {selected ? (
@@ -624,9 +624,9 @@ export function QuestionnaireForm({
         ) : null}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-3">
         {step > 0 ? (
-          <Button variant="ghost" onClick={() => goTo(step - 1)}>
+          <Button className="shrink-0 px-3 sm:px-5" variant="ghost" onClick={() => goTo(step - 1)}>
             <ArrowLeft className="size-4" aria-hidden />
             Back
           </Button>
@@ -638,7 +638,7 @@ export function QuestionnaireForm({
           <Button
             onClick={() => void nextStep()}
             size="lg"
-            className="max-w-full px-3 sm:px-6"
+            className="min-w-0 max-w-full flex-1 whitespace-normal px-3 text-center leading-tight sm:flex-none sm:whitespace-nowrap sm:px-6"
           >
             {step === 0 ? (
               "Continue to nominations"
@@ -654,6 +654,7 @@ export function QuestionnaireForm({
           <Button
             type="submit"
             size="lg"
+            className="min-w-0 max-w-full flex-1 whitespace-normal px-3 text-center leading-tight sm:flex-none sm:whitespace-nowrap sm:px-6"
             disabled={
               submitting ||
               !submissionsEnabled ||
