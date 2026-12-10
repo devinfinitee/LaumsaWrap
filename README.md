@@ -11,7 +11,7 @@ built-in email/password admin sign-in. No separate backend.
 ---
 
 ## What is in here
-
+just note
 | Area | Route | Notes |
 | --- | --- | --- |
 | Landing | `/` | Campaign pitch, awards preview, deadlines, announcements, FAQ |
