@@ -635,11 +635,20 @@ export function QuestionnaireForm({
         )}
 
         {step < 2 ? (
-          <Button onClick={() => void nextStep()} size="lg">
-            {step === 0
-              ? "Continue to nominations"
-              : "Review my nominations"}
-            <ArrowRight className="size-4" aria-hidden />
+          <Button
+            onClick={() => void nextStep()}
+            size="lg"
+            className="max-w-full px-3 sm:px-6"
+          >
+            {step === 0 ? (
+              "Continue to nominations"
+            ) : (
+              <>
+                <span className="sm:hidden">Review</span>
+                <span className="hidden sm:inline">Review my nominations</span>
+              </>
+            )}
+            <ArrowRight className="size-4 shrink-0" aria-hidden />
           </Button>
         ) : (
           <Button
