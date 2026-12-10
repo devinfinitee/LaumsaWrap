@@ -32,7 +32,6 @@ import { submitQuestionnaire } from "@/lib/actions/questionnaire";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  CheckboxField,
   SelectField,
   TextField,
 } from "@/components/ui/field";
@@ -76,11 +75,7 @@ export function QuestionnaireForm({
       levelCode: "",
       studentId: "",
       email: "",
-      directoryOptIn: true,
-      consent: false,
       nominations: [],
-      publishConsent: false,
-      publishAlias: "",
       company: "",
       startedAt,
     },
@@ -124,7 +119,6 @@ export function QuestionnaireForm({
         "levelCode",
         "studentId",
         "email",
-        "consent",
       ]);
       if (!valid) return;
       goTo(1);
@@ -147,15 +141,7 @@ export function QuestionnaireForm({
       return;
     }
 
-    if (step === 2) {
-      if (photos.some((photo) => !photo.consent)) {
-        setPhotoError(
-          "Tick the consent box under each photo before continuing.",
-        );
-        return;
-      }
-      goTo(3);
-    }
+    if (step === 2) goTo(3);
   }
 
   function selectedIndexFor(slug: string) {
@@ -213,7 +199,6 @@ export function QuestionnaireForm({
         photos: photos.map((photo) => ({
           dataUrl: photo.src,
           caption: photo.caption,
-          consent: photo.consent,
         })),
         turnstileToken,
       });
@@ -363,32 +348,6 @@ export function QuestionnaireForm({
               />
             </div>
 
-            <div className="space-y-4 border-t border-outline-variant pt-5">
-              <CheckboxField
-                label="Let other participants find me when they nominate."
-                description="Only your name and level appear in the search. You can ask the Social Director to remove you from the directory."
-                error={errors.directoryOptIn?.message}
-                {...form.register("directoryOptIn")}
-              />
-
-              <div>
-                <CheckboxField
-                  label="I understand this is my only entry, and that my questionnaire answers are private."
-                  error={errors.consent?.message}
-                  {...form.register("consent")}
-                />
-                <p className="mt-1.5 pl-7 text-[11.5px] text-on-surface-variant">
-                  Read{" "}
-                  <a
-                    href="/privacy"
-                    className="underline underline-offset-2 hover:text-primary"
-                  >
-                    how your data is handled
-                  </a>
-                  .
-                </p>
-              </div>
-            </div>
 
             <div className="flex items-start gap-3 rounded-lg bg-warm-cream p-4">
               <LockKeyhole
@@ -727,31 +686,6 @@ export function QuestionnaireForm({
                 </ul>
               </section>
             ) : null}
-
-            <section>
-              <h3 className="eyebrow text-on-surface-variant">
-                Public gallery
-              </h3>
-              <div className="mt-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
-                <CheckboxField
-                  label="You may consider my Wrapped for the public gallery."
-                  description="Off by default. Published wraps show your name or an alias, never your matric number, email, private notes, or nominations received."
-                  error={errors.publishConsent?.message}
-                  {...form.register("publishConsent")}
-                />
-                {values.publishConsent ? (
-                  <TextField
-                    containerClassName="mt-3"
-                    label="Show me as (optional)"
-                    placeholder="Leave blank to use your first name"
-                    maxLength={40}
-                    hint={`${(values.publishAlias ?? "").length}/40`}
-                    error={errors.publishAlias?.message}
-                    {...form.register("publishAlias")}
-                  />
-                ) : null}
-              </div>
-            </section>
 
             <div className="flex gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
               <ShieldCheck

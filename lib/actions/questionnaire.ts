@@ -326,7 +326,7 @@ export async function submitQuestionnaire(
       normalized_student_id: normalizedStudentId,
       email: input.email.trim(),
       normalized_email: input.email.trim().toLowerCase(),
-      is_directory_listed: input.directoryOptIn,
+      is_directory_listed: false,
       created_at: now,
       updated_at: now,
     });
@@ -471,16 +471,11 @@ export async function submitQuestionnaire(
       token_hash: hashWrappedToken(token),
       slides,
       photos: photos.length > 0 ? photos : undefined,
-      photo_consent_version: photos.length > 0 ? settings.consent_version : null,
-      photo_consent_at: photos.length > 0 ? now : null,
-      publish_consent_at: input.publishConsent ? now : null,
-      publish_consent_version: input.publishConsent
-        ? settings.consent_version
-        : null,
-      publish_alias:
-        input.publishConsent && input.publishAlias.trim()
-          ? input.publishAlias.trim()
-          : null,
+      photo_consent_version: null,
+      photo_consent_at: null,
+      publish_consent_at: null,
+      publish_consent_version: null,
+      publish_alias: null,
       listing_status: "private",
       published_at: null,
       published_by: null,

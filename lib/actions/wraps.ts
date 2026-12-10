@@ -7,6 +7,8 @@ import { requireAdminAction } from "@/lib/auth";
 import { getDb } from "@/lib/db/mongo";
 import { COLLECTIONS, objectId, type WrappedDoc } from "@/lib/db/types";
 import { writeAudit } from "@/lib/utils/audit";
+import { hashWrappedToken } from "@/lib/utils/token";
+import { getCampaignSettings } from "@/lib/data/campaign";
 
 /**
  * Wrap publishing. Publishing is the only path that puts a Wrapped in the
@@ -29,6 +31,33 @@ function generic<T = null>(): ActionResult<T> {
     ok: false,
     error: { message: "That change could not be saved. Please try again." },
   };
+}
+
+const participantConsentSchema = z.object({
+  token: z.string().trim().min(20).max(256),
+  consent: z.boolean(),
+});
+
+export async function setParticipantWrapConsent(raw: unknown): Promise<ActionResult<{ consentAt: string | null; version: string | null }>> {
+  const parsed = participantConsentSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: { message: "That consent choice was not valid." } };
+  const db = await getDb();
+  if (!db) return generic();
+  const tokenHash = hashWrappedToken(parsed.data.token);
+  const wrapped = await db.collection<WrappedDoc>(COLLECTIONS.wrapped).findOne({ token_hash: tokenHash });
+  if (!wrapped) return generic();
+  const now = new Date();
+  const settings = await getCampaignSettings();
+  await db.collection<WrappedDoc>(COLLECTIONS.wrapped).updateOne(
+    { _id: wrapped._id, token_hash: tokenHash },
+    { $set: parsed.data.consent
+      ? { publish_consent_at: now, publish_consent_version: settings.consent_version, updated_at: now }
+      : { publish_consent_at: null, publish_consent_version: null, listing_status: "private", published_at: null, published_by: null, unpublished_at: now, updated_at: now } },
+  );
+  revalidatePath(`/wrapped/${encodeURIComponent(parsed.data.token)}`);
+  revalidatePath("/admin/wraps");
+  revalidatePath("/wraps");
+  return { ok: true, data: { consentAt: parsed.data.consent ? now.toISOString() : null, version: parsed.data.consent ? settings.consent_version : null } };
 }
 
 const listingSchema = z.object({

@@ -37,9 +37,6 @@ const wrappedPhotoSchema = z.object({
     .max(60, "Keep captions under 60 characters")
     .optional()
     .default(""),
-  consent: z.boolean().refine((value) => value === true, {
-    message: "Confirm you have the right to use this photo",
-  }),
 });
 
 /** A MongoDB ObjectId, passed around as a 24-character hex string. */
@@ -66,10 +63,6 @@ export const identitySchema = z.object({
     .min(5, "Enter your email")
     .max(254)
     .email("Enter a valid email address"),
-  directoryOptIn: z.boolean(),
-  consent: z.boolean().refine((value) => value === true, {
-    message: "Please confirm before continuing",
-  }),
 });
 
 export const nominationInputSchema = z.object({
@@ -99,10 +92,6 @@ export const questionnaireSchema = z
       .max(40)
       .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]*$/, "Use letters, numbers, /, . or - only"),
     email: z.string().trim().min(5).max(254).email("Enter a valid email address"),
-    directoryOptIn: z.boolean(),
-    consent: z.boolean().refine((value) => value === true, {
-      message: "Please confirm before continuing",
-    }),
     nominations: z
       .array(nominationInputSchema)
       .max(12, "That is more nominations than there are categories"),
@@ -111,14 +100,6 @@ export const questionnaireSchema = z
       .max(3, "You can add up to 3 photos")
       .optional()
       .default([]),
-    /** Opt-in to the public gallery. Off by default. */
-    publishConsent: z.boolean().optional().default(false),
-    publishAlias: z
-      .string()
-      .trim()
-      .max(40, "Keep your alias under 40 characters")
-      .optional()
-      .default(""),
     company: z.string().optional(),
     startedAt: z.number().optional(),
     turnstileToken: z.string().optional(),

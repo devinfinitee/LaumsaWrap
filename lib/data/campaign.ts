@@ -307,6 +307,8 @@ export type WrappedView = {
   year: number;
   socialDirector: string;
   viewCount: number;
+  publishConsentAt: string | null;
+  publishConsentVersion: string | null;
 };
 
 const TONES: Record<string, "burgundy" | "rose" | "gold" | "espresso"> = {
@@ -541,6 +543,8 @@ export async function getWrappedView(
     year: settings.campaign_year,
     socialDirector: settings.social_director,
     viewCount,
+    publishConsentAt: iso(wrapped.publish_consent_at as Date | null),
+    publishConsentVersion: (wrapped.publish_consent_version as string | null) ?? null,
   };
 }
 

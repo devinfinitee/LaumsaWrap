@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CheckboxField, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 
 /**
  * A photo after the browser has resized and re-encoded it. `src` is the
@@ -14,7 +14,6 @@ export type DraftPhoto = {
   id: string;
   src: string;
   caption: string;
-  consent: boolean;
   originalBytes: number;
   bytes: number;
 };
@@ -164,7 +163,6 @@ export function PhotoUploader({
           id: crypto.randomUUID(),
           src: compressed.src,
           caption: "",
-          consent: false,
           originalBytes: file.size,
           bytes: compressed.bytes,
         });
@@ -276,15 +274,6 @@ export function PhotoUploader({
                 </div>
               </div>
 
-              <div className="mt-3">
-                <CheckboxField
-                  label="I have the right to use this photo, and anyone in it has agreed to it appearing on my Wrapped."
-                  checked={photo.consent}
-                  onChange={(event) =>
-                    update(index, { consent: event.target.checked })
-                  }
-                />
-              </div>
             </li>
           ))}
         </ul>
