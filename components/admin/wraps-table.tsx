@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/wraps";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CopyLinkButton } from "@/components/admin/copy-link-button";
 import { DataTable, tdClass } from "@/components/admin/ui";
 import { cn } from "@/lib/utils/text";
 
@@ -225,8 +226,11 @@ export function WrapsTable({ rows }: { rows: WrapListRow[] }) {
                   href={`/admin/wraps/${row.id}`}
                   className="inline-flex h-8 items-center rounded-md border border-outline-variant px-2.5 text-[12px] font-medium text-on-surface hover:border-primary hover:text-primary"
                 >
-                  Share / preview
+                  Open card
                 </Link>
+                {row.status === "published" ? (
+                  <CopyLinkButton path={`/wraps/${row.id}`} label="Copy link" />
+                ) : null}
                 {row.listing_status !== "published" ? (
                   <Button
                     size="sm"

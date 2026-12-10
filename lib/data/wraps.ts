@@ -279,7 +279,10 @@ export async function getWrapAdminView(
     .findOne({ _id });
   if (!wrapped) return null;
 
-  const view = await loadWrapView(db, wrapped, true);
+  // The admin preview doubles as the repost source, so it must match what the
+  // public sees: only lines the participant opted in to. Full notes remain on
+  // the submission detail page for moderation.
+  const view = await loadWrapView(db, wrapped, false);
   if (!view) return null;
 
   return {

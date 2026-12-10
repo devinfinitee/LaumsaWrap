@@ -50,6 +50,7 @@ export default async function AdminOverviewPage({
   const questionnaire = resolveQuestionnaire(settings);
   const voting = resolveVoting(settings);
   const maxLevel = Math.max(1, ...data.byLevel.map((row) => row.participants));
+  const canSeeWraps = ["owner", "admin", "wrap_publisher"].includes(admin.role);
 
   return (
     <div className="space-y-6">
@@ -250,6 +251,27 @@ export default async function AdminOverviewPage({
               </li>
             </ul>
           </Panel>
+
+          {canSeeWraps ? (
+            <Panel title="Wrapped cards">
+              <p className="text-[12.5px] leading-relaxed text-on-surface-variant">
+                {data.wraps === 0
+                  ? "No cards have been generated yet. Each finished questionnaire creates one."
+                  : `${data.wraps} card${
+                      data.wraps === 1 ? "" : "s"
+                    } generated, ${data.publishedWraps} published. Open a card to copy its link, or download the PNGs to repost.`}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <ButtonLink href="/admin/wraps" size="sm" variant="secondary">
+                  Open the wraps desk
+                </ButtonLink>
+                <ButtonLink href="/wraps" size="sm" variant="ghost">
+                  Public gallery
+                  <ArrowUpRight className="size-3.5" aria-hidden />
+                </ButtonLink>
+              </div>
+            </Panel>
+          ) : null}
 
           <Panel title="Public wall">
             <p className="text-[12.5px] leading-relaxed text-on-surface-variant">

@@ -50,7 +50,7 @@ export default async function AdminWrapsPage({
       <AdminPageHeader
         eyebrow="Wrap access"
         title="Wrapped cards"
-        description="Every generated card, whatever its status. Preview, download the PNG, and share the public link once the participant has consented and the card is published."
+        description="Every generated card, whatever its status. Open a card to preview and download the full-size PNGs for reposting. Published cards also show a copyable public link."
       />
 
       {!configured ? (

@@ -26,6 +26,7 @@ import {
   type ProfileDoc,
   type SubmissionDoc,
   type VoteDoc,
+  type WrappedDoc,
 } from "@/lib/db/types";
 import {
   mapAdminDoc,
@@ -177,6 +178,7 @@ export type SubmissionDetail = {
   review_note: string | null;
   ip_hash: string | null;
   user_agent: string | null;
+  wrapped_id: string | null;
   profile: {
     id: string;
     full_name: string;
@@ -213,7 +215,7 @@ export async function getSubmissionDetail(
     .findOne({ _id: submissionId });
   if (!submission) return null;
 
-  const [profile, nominations, categories, levels] = await Promise.all([
+  const [profile, nominations, categories, levels, wrapped] = await Promise.all([
     db
       .collection<ProfileDoc>(COLLECTIONS.profiles)
       .findOne({ _id: submission.profile_id }),
@@ -224,6 +226,9 @@ export async function getSubmissionDetail(
       .toArray(),
     db.collection<CategoryDoc>(COLLECTIONS.categories).find({}).toArray(),
     db.collection<LevelDoc>(COLLECTIONS.levels).find({}).toArray(),
+    db
+      .collection<WrappedDoc>(COLLECTIONS.wrapped)
+      .findOne({ submission_id: submission._id! }, { projection: { _id: 1 } }),
   ]);
 
   const categoryMap = new Map(categories.map((doc) => [hex(doc._id), doc]));
@@ -236,6 +241,7 @@ export async function getSubmissionDetail(
     review_note: submission.review_note,
     ip_hash: submission.ip_hash,
     user_agent: submission.user_agent,
+    wrapped_id: wrapped ? hex(wrapped._id) : null,
     profile: profile
       ? {
           id: hex(profile._id),
@@ -442,6 +448,8 @@ export type OverviewData = {
   pendingAppreciations: number;
   approvedPublicMessages: number;
   votes: number;
+  wraps: number;
+  publishedWraps: number;
   byLevel: Array<{ level: string; participants: number }>;
   recent: SubmissionListItem[];
 };
@@ -458,28 +466,43 @@ export async function getOverviewData(): Promise<OverviewData> {
       pendingAppreciations: 0,
       approvedPublicMessages: 0,
       votes: 0,
+      wraps: 0,
+      publishedWraps: 0,
       byLevel: [],
       recent: [],
     };
   }
 
-  const [participants, submissions, flagged, nominations, pending, approved, votes] =
-    await Promise.all([
-      db.collection<ProfileDoc>(COLLECTIONS.profiles).countDocuments({}),
-      db.collection<SubmissionDoc>(COLLECTIONS.submissions).countDocuments({}),
-      db
-        .collection<SubmissionDoc>(COLLECTIONS.submissions)
-        .countDocuments({ status: "flagged" }),
-      db.collection<NominationDoc>(COLLECTIONS.nominations).countDocuments({}),
-      db
-        .collection<AppreciationDoc>(COLLECTIONS.appreciations)
-        .countDocuments({ moderation_status: "pending" }),
-      db.collection<AppreciationDoc>(COLLECTIONS.appreciations).countDocuments({
-        moderation_status: "approved",
-        visibility: "public",
-      }),
-      db.collection<VoteDoc>(COLLECTIONS.votes).countDocuments({}),
-    ]);
+  const [
+    participants,
+    submissions,
+    flagged,
+    nominations,
+    pending,
+    approved,
+    votes,
+    wraps,
+    publishedWraps,
+  ] = await Promise.all([
+    db.collection<ProfileDoc>(COLLECTIONS.profiles).countDocuments({}),
+    db.collection<SubmissionDoc>(COLLECTIONS.submissions).countDocuments({}),
+    db
+      .collection<SubmissionDoc>(COLLECTIONS.submissions)
+      .countDocuments({ status: "flagged" }),
+    db.collection<NominationDoc>(COLLECTIONS.nominations).countDocuments({}),
+    db
+      .collection<AppreciationDoc>(COLLECTIONS.appreciations)
+      .countDocuments({ moderation_status: "pending" }),
+    db.collection<AppreciationDoc>(COLLECTIONS.appreciations).countDocuments({
+      moderation_status: "approved",
+      visibility: "public",
+    }),
+    db.collection<VoteDoc>(COLLECTIONS.votes).countDocuments({}),
+    db.collection<WrappedDoc>(COLLECTIONS.wrapped).countDocuments({}),
+    db
+      .collection<WrappedDoc>(COLLECTIONS.wrapped)
+      .countDocuments({ listing_status: "published" }),
+  ]);
 
   const [levelRows, levels] = await Promise.all([
     db
@@ -512,6 +535,8 @@ export async function getOverviewData(): Promise<OverviewData> {
     pendingAppreciations: pending,
     approvedPublicMessages: approved,
     votes,
+    wraps,
+    publishedWraps,
     byLevel,
     recent: recentResult.rows,
   };

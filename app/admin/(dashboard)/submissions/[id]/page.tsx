@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { AdminPageHeader, Panel } from "@/components/admin/ui";
 import { RemoveNoteButton } from "@/components/admin/remove-note-button";
 import { SubmissionFlagControl } from "@/components/admin/submission-flag-control";
 import { StatusBadge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { requireAdminPage } from "@/lib/auth";
 import { getSubmissionDetail } from "@/lib/data/admin";
 import { formatCampaignDate } from "@/lib/settings";
@@ -19,11 +20,15 @@ export default async function SubmissionDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   const { id } = await params;
   const submission = await getSubmissionDetail(id);
 
   if (!submission) notFound();
+
+  const canOpenWrap =
+    Boolean(submission.wrapped_id) &&
+    ["owner", "admin", "wrap_publisher"].includes(admin.role);
 
   return (
     <div className="space-y-6">
@@ -38,7 +43,21 @@ export default async function SubmissionDetailPage({
       <AdminPageHeader
         title={submission.profile?.full_name ?? "Unknown participant"}
         description={`Submitted ${formatCampaignDate(submission.submitted_at)} · ${submission.profile?.level_label ?? "Level unknown"}`}
-        actions={<StatusBadge status={submission.status} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={submission.status} />
+            {canOpenWrap && submission.wrapped_id ? (
+              <ButtonLink
+                href={`/admin/wraps/${submission.wrapped_id}`}
+                size="sm"
+                variant="secondary"
+              >
+                Wrapped card
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </ButtonLink>
+            ) : null}
+          </div>
+        }
       />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
