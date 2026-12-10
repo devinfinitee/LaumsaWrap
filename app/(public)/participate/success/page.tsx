@@ -67,7 +67,7 @@ export default async function SuccessPage({
 
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <ButtonLink href={`/wrapped/${token}`} className="sm:flex-1">
-              Open my Wrapped
+              View my Wrapped
               <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
             <ButtonLink

@@ -38,11 +38,10 @@ import {
 import { Notice } from "@/components/ui/notice";
 import { StudentCombobox } from "./student-combobox";
 import { TurnstileWidget } from "./turnstile";
-import { PhotoUploader, type DraftPhoto } from "./photo-uploader";
 import { NomineePhotoInput } from "./nominee-photo-input";
 import { cn } from "@/lib/utils/text";
 
-const STEP_LABELS = ["About you", "Nominations", "Photos", "Review"] as const;
+const STEP_LABELS = ["About you", "Nominations", "Review"] as const;
 
 export function QuestionnaireForm({
   categories,
@@ -61,8 +60,6 @@ export function QuestionnaireForm({
   const [step, setStep] = useState(0);
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<DraftPhoto[]>([]);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [startedAt] = useState(() => Date.now());
@@ -105,7 +102,6 @@ export function QuestionnaireForm({
 
   function goTo(next: number) {
     setServerError(null);
-    setPhotoError(null);
     setStep(next);
     setOpenSlug(null);
     scrollToTop();
@@ -141,7 +137,6 @@ export function QuestionnaireForm({
       return;
     }
 
-    if (step === 2) goTo(3);
   }
 
   function selectedIndexFor(slug: string) {
@@ -196,10 +191,6 @@ export function QuestionnaireForm({
 
       const result = await submitQuestionnaire({
         ...formValues,
-        photos: photos.map((photo) => ({
-          dataUrl: photo.src,
-          caption: photo.caption,
-        })),
         turnstileToken,
       });
 
@@ -210,17 +201,14 @@ export function QuestionnaireForm({
         const fieldErrors = result.error.fieldErrors;
         if (fieldErrors) {
           let goesToNominations = false;
-          let goesToPhotos = false;
           for (const [path, message] of Object.entries(fieldErrors)) {
             form.setError(path as FieldPath<QuestionnaireInput>, {
               type: "server",
               message,
             });
             if (path.startsWith("nominations")) goesToNominations = true;
-            if (path.startsWith("photos")) goesToPhotos = true;
           }
           if (goesToNominations) setStep(1);
-          else if (goesToPhotos) setStep(2);
           else if (Object.keys(fieldErrors).length > 0) setStep(0);
         }
         scrollToTop();
@@ -233,7 +221,6 @@ export function QuestionnaireForm({
     },
     (invalid: FieldErrors<QuestionnaireInput>) => {
       if (invalid.nominations) setStep(1);
-      else if (invalid.photos) setStep(2);
       else setStep(0);
       scrollToTop();
     },
@@ -512,7 +499,7 @@ export function QuestionnaireForm({
                               label="What do you appreciate about them? (optional)"
                               placeholder="She checked on me every week of the posting."
                               maxLength={280}
-                              hint={`${noteValue.length}/280 · Appears with your photos on your Wrapped card.`}
+                              hint={`${noteValue.length}/280 · Appears with this award on your Wrapped.`}
                               error={rowErrors?.note?.message}
                               {...form.register(
                                 `nominations.${selectedIndex}.note`,
@@ -536,37 +523,6 @@ export function QuestionnaireForm({
         ) : null}
 
         {step === 2 ? (
-          <div className="space-y-5">
-            <div>
-              <h2 className="font-display text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight text-deep-espresso">
-                Add photos to your Wrapped.
-              </h2>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-on-surface-variant">
-                These appear as circles on your cards. You choose the captions,
-                and you stay in control of what is shown.
-              </p>
-            </div>
-
-            {settings.max_photos_per_wrapped > 0 ? (
-              <PhotoUploader
-                max={settings.max_photos_per_wrapped}
-                photos={photos}
-                onChange={(next) => {
-                  setPhotos(next);
-                  setPhotoError(null);
-                }}
-                error={photoError}
-              />
-            ) : (
-              <p className="rounded-lg border border-outline-variant bg-surface-container-low p-4 text-[12.5px] text-on-surface-variant">
-                Photos are turned off for this campaign. You can continue
-                without them.
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        {step === 3 ? (
           <div className="space-y-7">
             <div>
               <h2 className="font-display text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight text-deep-espresso">
@@ -651,42 +607,6 @@ export function QuestionnaireForm({
               </ul>
             </section>
 
-            {photos.length > 0 ? (
-              <section>
-                <div className="flex items-center justify-between">
-                  <h3 className="eyebrow text-on-surface-variant">
-                    Photos ({photos.length})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => goTo(2)}
-                    className="font-mono text-[11px] uppercase tracking-[0.08em] text-primary hover:underline"
-                  >
-                    Edit
-                  </button>
-                </div>
-                <ul className="mt-3 grid grid-cols-3 gap-3">
-                  {photos.map((photo) => (
-                    <li key={photo.id} className="space-y-1.5">
-                      <div className="aspect-square overflow-hidden rounded-full ring-1 ring-gold/60">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={photo.src}
-                          alt=""
-                          className="size-full object-cover"
-                        />
-                      </div>
-                      {photo.caption ? (
-                        <p className="text-center text-[11px] leading-snug text-on-surface-variant">
-                          {photo.caption}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
             <div className="flex gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
               <ShieldCheck
                 className="mt-0.5 size-4 shrink-0 text-primary"
@@ -714,13 +634,11 @@ export function QuestionnaireForm({
           <span />
         )}
 
-        {step < 3 ? (
+        {step < 2 ? (
           <Button onClick={() => void nextStep()} size="lg">
             {step === 0
               ? "Continue to nominations"
-              : step === 1
-                ? "Add photos"
-                : "Review my Wrapped"}
+              : "Review my nominations"}
             <ArrowRight className="size-4" aria-hidden />
           </Button>
         ) : (
@@ -740,7 +658,7 @@ export function QuestionnaireForm({
         )}
       </div>
 
-      {step === 3 && siteKey && !turnstileToken ? (
+      {step === 2 && siteKey && !turnstileToken ? (
         <p className="text-right text-[11px] text-on-surface-variant">
           Complete the human check above to submit.
         </p>
