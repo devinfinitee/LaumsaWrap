@@ -14,7 +14,7 @@ import {
 } from "recharts";
 
 const AXIS = {
-  stroke: "rgba(41,29,28,0.35)",
+  stroke: "rgba(23,19,16,0.35)",
   fontSize: 11,
   tickLine: false,
   axisLine: false,
@@ -23,14 +23,14 @@ const AXIS = {
 const TOOLTIP = {
   contentStyle: {
     borderRadius: 12,
-    border: "1px solid rgba(41,29,28,0.12)",
-    background: "#F3E9DC",
+    border: "1px solid rgba(23,19,16,0.12)",
+    background: "#FBF7E4",
     fontSize: 12,
-    color: "#291D1C",
+    color: "#171310",
     padding: "8px 12px",
   },
-  labelStyle: { fontSize: 11, color: "rgba(41,29,28,0.5)" },
-  cursor: { fill: "rgba(41,29,28,0.04)" },
+  labelStyle: { fontSize: 11, color: "rgba(23,19,16,0.5)" },
+  cursor: { fill: "rgba(23,19,16,0.04)" },
 } as const;
 
 export function SubmissionsChart({
@@ -45,7 +45,7 @@ export function SubmissionsChart({
   return (
     <ResponsiveContainer width="100%" height={220}>
       <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(41,29,28,0.08)" vertical={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(23,19,16,0.08)" vertical={false} />
         <XAxis
           dataKey="day"
           tickFormatter={(value: string) => value.slice(5)}
@@ -56,9 +56,9 @@ export function SubmissionsChart({
         <Line
           type="monotone"
           dataKey="submissions"
-          stroke="#803B4A"
+          stroke="#0365A8"
           strokeWidth={2}
-          dot={{ r: 2.5, fill: "#803B4A" }}
+          dot={{ r: 2.5, fill: "#0365A8" }}
           activeDot={{ r: 4 }}
         />
       </LineChart>
@@ -81,19 +81,19 @@ export function NominationsChart({
         layout="vertical"
         margin={{ top: 4, right: 16, bottom: 4, left: 8 }}
       >
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(41,29,28,0.08)" horizontal={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(23,19,16,0.08)" horizontal={false} />
         <XAxis type="number" allowDecimals={false} {...AXIS} />
         <YAxis
           type="category"
           dataKey="category"
           width={130}
           {...AXIS}
-          tick={{ fontSize: 10.5, fill: "rgba(41,29,28,0.65)" }}
+          tick={{ fontSize: 10.5, fill: "rgba(23,19,16,0.65)" }}
         />
         <Tooltip {...TOOLTIP} />
         <Bar dataKey="nominations" radius={[0, 4, 4, 0]} maxBarSize={16}>
           {data.map((row) => (
-            <Cell key={row.category} fill="#803B4A" fillOpacity={0.8} />
+            <Cell key={row.category} fill="#0365A8" fillOpacity={0.8} />
           ))}
         </Bar>
       </BarChart>
@@ -116,17 +116,17 @@ export function VotesChart({
         layout="vertical"
         margin={{ top: 4, right: 16, bottom: 4, left: 8 }}
       >
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(41,29,28,0.08)" horizontal={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(23,19,16,0.08)" horizontal={false} />
         <XAxis type="number" allowDecimals={false} {...AXIS} />
         <YAxis
           type="category"
           dataKey="category"
           width={130}
           {...AXIS}
-          tick={{ fontSize: 10.5, fill: "rgba(41,29,28,0.65)" }}
+          tick={{ fontSize: 10.5, fill: "rgba(23,19,16,0.65)" }}
         />
         <Tooltip {...TOOLTIP} />
-        <Bar dataKey="votes" radius={[0, 4, 4, 0]} maxBarSize={16} fill="#D6B56D" />
+        <Bar dataKey="votes" radius={[0, 4, 4, 0]} maxBarSize={16} fill="#BC9E5D" />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -40,6 +40,10 @@ import { Notice } from "@/components/ui/notice";
 import { StudentCombobox } from "./student-combobox";
 import { TurnstileWidget } from "./turnstile";
 import { PhotoUploader, type DraftPhoto } from "./photo-uploader";
+import {
+  NominationPhotoInput,
+  type NominationPhotoValue,
+} from "./nomination-photo-input";
 import { cn } from "@/lib/utils/text";
 
 const STEP_LABELS = ["About you", "Nominations", "Photos", "Review"] as const;
@@ -182,7 +186,8 @@ export function QuestionnaireForm({
       recipientProfileId: student?.id ?? null,
       recipientLevelCode: levelCode,
       note,
-      shareNote: true,
+      shareNote: false,
+      photo: null,
     };
 
     if (index >= 0) update(index, value);
@@ -540,16 +545,52 @@ export function QuestionnaireForm({
                         ) : null}
 
                         {selected ? (
-                          <div className="mt-3">
-                            <TextField
-                              label="What do you appreciate about them? (optional)"
-                              placeholder="She checked on me every week of the posting."
-                              maxLength={280}
-                              hint={`${noteValue.length}/280 · Appears with your photos on your Wrapped card.`}
-                              error={rowErrors?.note?.message}
-                              {...form.register(
-                                `nominations.${selectedIndex}.note`,
-                              )}
+                          <div className="mt-3 space-y-3">
+                            <div>
+                              <TextField
+                                label="What have they done? (optional)"
+                                placeholder="She checked on me every week of the posting."
+                                maxLength={280}
+                                hint={`${noteValue.length}/280 · Keep it kind and specific.`}
+                                error={rowErrors?.note?.message}
+                                {...form.register(
+                                  `nominations.${selectedIndex}.note`,
+                                )}
+                              />
+                              <div className="mt-2">
+                                <CheckboxField
+                                  label="Show this line in this award's section on my Wrapped."
+                                  description="Off by default. If you later choose the public gallery, opted-in lines can appear on your published card. The line is never shown to your nominee on its own, and never in the public nominations list."
+                                  checked={Boolean(
+                                    values.nominations[selectedIndex]?.shareNote,
+                                  )}
+                                  onChange={(event) =>
+                                    form.setValue(
+                                      `nominations.${selectedIndex}.shareNote`,
+                                      event.target.checked,
+                                      { shouldDirty: true },
+                                    )
+                                  }
+                                />
+                              </div>
+                            </div>
+
+                            <NominationPhotoInput
+                              value={
+                                (values.nominations[selectedIndex]?.photo ??
+                                  null) as NominationPhotoValue | null
+                              }
+                              onChange={(photo) =>
+                                form.setValue(
+                                  `nominations.${selectedIndex}.photo`,
+                                  photo,
+                                  { shouldDirty: true, shouldValidate: true },
+                                )
+                              }
+                              error={
+                                rowErrors?.photo?.consent?.message ??
+                                rowErrors?.photo?.dataUrl?.message
+                              }
                             />
                           </div>
                         ) : (
@@ -665,18 +706,39 @@ export function QuestionnaireForm({
                     (item) => item.slug === field.categorySlug,
                   );
                   return (
-                    <li key={field.id} className="py-3.5">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
-                        {category?.name ?? "Award"}
-                      </p>
-                      <p className="mt-1 font-display text-[16px] font-semibold">
-                        {field.recipientName}
-                      </p>
-                      {field.note ? (
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-on-surface-variant">
-                          &ldquo;{field.note}&rdquo;
-                        </p>
+                    <li key={field.id} className="flex gap-3 py-3.5">
+                      {field.photo?.dataUrl ? (
+                        <div className="size-12 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/70">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={field.photo.dataUrl}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        </div>
                       ) : null}
+                      <div className="min-w-0">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+                          {category?.name ?? "Award"}
+                        </p>
+                        <p className="mt-1 font-display text-[16px] font-semibold">
+                          {field.recipientName}
+                        </p>
+                        {field.note ? (
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-on-surface-variant">
+                            &ldquo;{field.note}&rdquo;
+                            {field.shareNote ? (
+                              <span className="ml-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-primary">
+                                on my Wrapped
+                              </span>
+                            ) : (
+                              <span className="ml-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-on-surface-variant/70">
+                                private
+                              </span>
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
                     </li>
                   );
                 })}

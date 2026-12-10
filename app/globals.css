@@ -14,51 +14,56 @@
 
 
 /*
-  Friendship Wrapped 2026 — Stitch design system.
-  Canvas is #FFF8F7, primary action is #642534, type is Playfair + Poppins +
-  Spline Sans Mono. The legacy token names (espresso, burgundy, cream, paper)
-  are kept and remapped so every screen picks up the new palette in one place.
+  Friendship Wrapped 2026 — palette sampled from the LAUMSA emblem:
+  blue ring #0365A8, cream field #FFFDF5 / #FCFCC5, gold gear #BC9E5D and
+  red centre #C04030, on ink #171310. Type is Playfair + Poppins + Spline
+  Sans Mono. The legacy token names (espresso, burgundy, cream, paper) are
+  kept and remapped so every screen picks up the logo palette in one place.
+
+  Gold #BC9E5D is decoration only. Text accents use --color-gold-deep
+  (#7A5A1E), which reaches 6.2:1 on cream; gold itself is 2.5:1.
 */
 @theme {
-  --color-espresso: #291d1c;
-  --color-espresso-soft: #3a2d2c;
-  --color-burgundy: #642534;
-  --color-burgundy-deep: #4f1c28;
-  --color-rose: #d5a89a;
-  --color-cream: #fff8f7;
-  --color-cream-deep: #f3e9dc;
+  --color-espresso: #171310;
+  --color-espresso-soft: #2a241f;
+  --color-burgundy: #0365a8;
+  --color-burgundy-deep: #024e82;
+  --color-rose: #c04030;
+  --color-cream: #fffdf5;
+  --color-cream-deep: #fbf7e4;
   --color-paper: #ffffff;
-  --color-gold: #d6b56d;
-  --color-gold-deep: #a8863f;
-  --color-muted-gold: #d6b56d;
-  --color-dusty-rose: #d5a89a;
+  --color-gold: #bc9e5d;
+  --color-gold-deep: #7a5a1e;
+  --color-gold-soft: #fcfcc5;
+  --color-muted-gold: #bc9e5d;
+  --color-dusty-rose: #e08a72;
 
-  --color-primary: #642534;
+  --color-primary: #0365a8;
   --color-on-primary: #ffffff;
-  --color-primary-container: #803b4a;
-  --color-on-primary-container: #ffaebc;
-  --color-secondary: #7a564a;
-  --color-secondary-container: #fdcdbe;
-  --color-on-secondary-container: #795549;
-  --color-tertiary: #4c3700;
-  --color-tertiary-container: #664e0f;
-  --color-on-tertiary-container: #e2c177;
-  --color-warm-cream: #f3e9dc;
-  --color-deep-espresso: #291d1c;
+  --color-primary-container: #d9eaf6;
+  --color-on-primary-container: #063a5e;
+  --color-secondary: #7a5a1e;
+  --color-secondary-container: #f3e9c8;
+  --color-on-secondary-container: #4a3a12;
+  --color-tertiary: #8f2a20;
+  --color-tertiary-container: #f6dcd6;
+  --color-on-tertiary-container: #5a1a13;
+  --color-warm-cream: #fbf7e4;
+  --color-deep-espresso: #171310;
 
-  --color-surface: #fff8f7;
+  --color-surface: #fffdf5;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #fff0ef;
-  --color-surface-container: #ffe9e7;
-  --color-surface-container-high: #fae3e1;
-  --color-surface-container-highest: #f4dedb;
-  --color-on-surface: #241918;
-  --color-on-surface-variant: #534345;
-  --color-outline: #857275;
-  --color-outline-variant: #d8c1c3;
-  --color-error: #ba1a1a;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
+  --color-surface-container-low: #fbf7e4;
+  --color-surface-container: #f5eed9;
+  --color-surface-container-high: #efe4c9;
+  --color-surface-container-highest: #e8dab9;
+  --color-on-surface: #171310;
+  --color-on-surface-variant: #4e463c;
+  --color-outline: #8a7a62;
+  --color-outline-variant: #d9cdb4;
+  --color-error: #b3261e;
+  --color-error-container: #f9dedc;
+  --color-on-error-container: #6b1b16;
 
   --font-display: var(--font-playfair), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system,
@@ -81,7 +86,7 @@
 @layer base {
   :root {
     color-scheme: light;
-    --hairline: color-mix(in srgb, #291d1c 12%, transparent);
+    --hairline: color-mix(in srgb, #171310 12%, transparent);
   }
 
   html {

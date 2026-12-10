@@ -214,6 +214,45 @@ export async function submitQuestionnaire(
     };
   }
 
+  // One photo per award nomination. The same magic-byte and size rules apply.
+  const nominationPhotos = new Map<
+    number,
+    { dataUrl: string; mime: "image/webp" | "image/jpeg" | "image/png" }
+  >();
+  let nominationPhotoBytes = 0;
+  for (const [index, nomination] of input.nominations.entries()) {
+    if (!nomination.photo?.dataUrl) continue;
+    const decoded = decodePhotoDataUrl(nomination.photo.dataUrl);
+    if (!decoded) {
+      return {
+        ok: false,
+        error: {
+          message:
+            "One of the nominee photos could not be read. Please choose another image.",
+          fieldErrors: {
+            [`nominations.${index}.photo.dataUrl`]:
+              "Unsupported image or over 1 MB after compression",
+          },
+        },
+      };
+    }
+    nominationPhotoBytes += decoded.buffer.byteLength;
+    nominationPhotos.set(index, {
+      dataUrl: nomination.photo.dataUrl,
+      mime: decoded.mime as "image/webp" | "image/jpeg" | "image/png",
+    });
+  }
+
+  if (nominationPhotoBytes > 8 * MAX_PHOTO_BYTES) {
+    return {
+      ok: false,
+      error: {
+        message:
+          "The nominee photos are too large together. Try fewer photos or smaller images.",
+      },
+    };
+  }
+
   const levelDoc = levelDocs.find((item) => item.code === input.levelCode);
   if (!levelDoc?._id) {
     return {
@@ -385,7 +424,7 @@ export async function submitQuestionnaire(
     }
   }
 
-  const nominationRows: NominationDoc[] = input.nominations.map((nomination) => {
+  const nominationRows: NominationDoc[] = input.nominations.map((nomination, index) => {
     const category = categoryBySlug.get(nomination.categorySlug)!;
     const recipientLevelId =
       (nomination.recipientLevelCode
@@ -411,6 +450,12 @@ export async function submitQuestionnaire(
       note: cleaned.text || null,
       share_note_on_wrapped: Boolean(nomination.shareNote),
       note_flagged: cleaned.flagged,
+      photo_data_url: nominationPhotos.get(index)?.dataUrl ?? null,
+      photo_mime: nominationPhotos.get(index)?.mime ?? null,
+      photo_consent_at: nominationPhotos.has(index) ? now : null,
+      photo_consent_version: nominationPhotos.has(index)
+        ? settings.consent_version
+        : null,
       status: "pending",
       created_at: now,
     };
@@ -441,6 +486,7 @@ export async function submitQuestionnaire(
       return {
         recipient_name: row.recipient_name,
         note: row.share_note_on_wrapped ? row.note : null,
+        photo_src: row.photo_data_url ?? null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,

@@ -60,14 +60,26 @@ export default async function SubmissionDetailPage({
                     </p>
                     <StatusBadge status={nomination.status} />
                   </div>
-                  <p className="mt-1 font-display text-lg font-medium">
-                    {nomination.recipient_name}
-                    {nomination.recipient_level ? (
-                      <span className="ml-2 text-[12px] font-normal text-on-surface-variant">
-                        {nomination.recipient_level}
-                      </span>
+                  <div className="mt-1 flex items-center gap-3">
+                    {nomination.photo_data_url ? (
+                      <div className="size-11 shrink-0 overflow-hidden rounded-full ring-1 ring-gold/70">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={nomination.photo_data_url}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      </div>
                     ) : null}
-                  </p>
+                    <p className="font-display text-lg font-medium">
+                      {nomination.recipient_name}
+                      {nomination.recipient_level ? (
+                        <span className="ml-2 text-[12px] font-normal text-on-surface-variant">
+                          {nomination.recipient_level}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
                   {nomination.note ? (
                     <>
                       <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant">

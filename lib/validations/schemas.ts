@@ -42,6 +42,25 @@ const wrappedPhotoSchema = z.object({
   }),
 });
 
+/**
+ * One photo per award nomination. It goes through the same browser
+ * compression, magic-byte check and 1 MB server limit as the participant's own
+ * Wrapped photos. The permission box is required whenever a photo is present.
+ */
+const nomineePhotoSchema = z.object({
+  dataUrl: z
+    .string()
+    .trim()
+    .max(1_600_000, "That photo is too large")
+    .regex(
+      /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/,
+      "Use a JPEG, PNG or WebP image",
+    ),
+  consent: z.boolean().refine((value) => value === true, {
+    message: "Confirm you have permission to use this photo",
+  }),
+});
+
 /** A MongoDB ObjectId, passed around as a 24-character hex string. */
 const objectId = z
   .string()
@@ -78,8 +97,10 @@ export const nominationInputSchema = z.object({
   recipientProfileId: objectId.nullish(),
   recipientLevelCode: z.string().nullish(),
   note: optionalNote,
-  /** The note is private unless the participant opts in to showing it. */
+  /** The text is private unless the participant opts in to showing it. */
   shareNote: z.boolean().optional().default(false),
+  /** Optional photo of the nominee for this award. */
+  photo: nomineePhotoSchema.nullish(),
 });
 
 export const questionnaireSchema = z

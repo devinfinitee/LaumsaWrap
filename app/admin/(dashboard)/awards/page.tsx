@@ -61,7 +61,7 @@ export default async function AdminAwardsPage({
             ) : null}
             <Link
               href="/admin/awards?new=1"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-on-primary hover:bg-[#4f1c28]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-on-primary hover:bg-[#024e82]"
             >
               <Plus className="size-3.5" aria-hidden />
               New award

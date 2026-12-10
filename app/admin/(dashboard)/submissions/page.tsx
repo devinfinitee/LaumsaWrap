@@ -155,7 +155,7 @@ export default async function SubmissionsPage({
 
           <button
             type="submit"
-            className="h-9 rounded-full bg-primary px-5 text-[13px] font-medium text-on-primary transition-colors hover:bg-[#4f1c28]"
+            className="h-9 rounded-full bg-primary px-5 text-[13px] font-medium text-on-primary transition-colors hover:bg-[#024e82]"
           >
             Apply
           </button>

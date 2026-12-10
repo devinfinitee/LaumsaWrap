@@ -24,11 +24,13 @@ export function PrivacyNote({ settings }: { settings: CampaignSettings }) {
       <Container>
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div>
-            <p className="eyebrow text-gold">Privacy</p>
+            <p className="eyebrow text-gold-soft">Privacy</p>
             <h2 className="mt-4 text-[clamp(1.9rem,4vw,3rem)] font-medium leading-[1.05]">
               Private by default.
               <br />
-              <span className="italic text-rose">Public only with your say-so.</span>
+              <span className="italic text-gold-soft">
+                Public only with your say-so.
+              </span>
             </h2>
             <Link
               href="/privacy"
@@ -42,7 +44,7 @@ export function PrivacyNote({ settings }: { settings: CampaignSettings }) {
           <div className="grid gap-7 sm:grid-cols-3">
             {points.map((point, index) => (
               <div key={point.title} className="border-t border-cream/20 pt-4">
-                <span className="font-display text-xs text-gold">
+                <span className="font-display text-xs text-gold-soft">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <h3 className="mt-2 font-display text-[17px] font-medium leading-snug">

@@ -96,7 +96,7 @@ export function VotePanel({
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/awards"
-            className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-on-primary hover:bg-[#4f1c28]"
+            className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-on-primary hover:bg-[#024e82]"
           >
             Vote in another award
           </Link>

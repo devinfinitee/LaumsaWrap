@@ -2,9 +2,9 @@
  * Site-wide brand and attribution config. Components read from here so the
  * logo, colours and footer credit can change without touching markup.
  *
- * Colours are sampled from the LAUMSA emblem: the blue ring, the cream field,
- * the gold gear and the red centre disc. The existing burgundy/rose theme is
- * kept for interface surfaces; these values are the source for brand accents.
+ * Colours are sampled directly from the LAUMSA emblem: the blue ring, the
+ * cream field, the gold gear and the red centre disc. The interface palette in
+ * globals.css is mapped from these values.
  */
 export const SITE_CONFIG = {
   name: "Friendship Wrapped",
@@ -20,10 +20,10 @@ export const SITE_CONFIG = {
     logo: "/brand/laumsa-logo.webp",
     logoAlt: "LAUMSA — Ladoke Akintola University Medical Students' Association",
     colors: {
-      blue: "#1b5aa0",
-      cream: "#f3e7c3",
-      gold: "#c6a053",
-      red: "#b02a2f",
+      blue: "#0365a8",
+      cream: "#fffdf5",
+      gold: "#bc9e5d",
+      red: "#c04030",
       ink: "#171310",
     },
   },

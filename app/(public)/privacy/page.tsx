@@ -132,7 +132,7 @@ export default async function PrivacyPage() {
           {settings.contact_email ? (
             <a
               href={`mailto:${settings.contact_email}?subject=Friendship%20Wrapped%20data%20request`}
-              className="mt-4 inline-flex rounded-full bg-gold px-5 py-2.5 text-[12.5px] font-medium text-deep-espresso hover:bg-[#c9a75f]"
+              className="mt-4 inline-flex rounded-full bg-gold px-5 py-2.5 text-[12.5px] font-medium text-deep-espresso hover:bg-[#a98c4e]"
             >
               {settings.contact_email}
             </a>

@@ -136,9 +136,14 @@ async function loadWrapView(
     .map((row) => {
       const category = categoryById.get(hex(row.category_id));
       if (!category) return null;
+      const canShowNote =
+        includeNotes || Boolean(row.share_note_on_wrapped);
       return {
         recipient_name: row.recipient_name,
-        note: includeNotes && typeof row.note === "string" ? row.note : null,
+        note:
+          canShowNote && typeof row.note === "string" ? row.note : null,
+        photo_src:
+          typeof row.photo_data_url === "string" ? row.photo_data_url : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,

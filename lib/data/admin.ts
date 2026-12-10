@@ -192,6 +192,7 @@ export type SubmissionDetail = {
     note: string | null;
     note_flagged: boolean;
     share_note: boolean;
+    photo_data_url: string | null;
     status: string;
     category_name: string;
     category_slug: string;
@@ -256,6 +257,10 @@ export async function getSubmissionDetail(
         note: nomination.note,
         note_flagged: Boolean(nomination.note_flagged),
         share_note: Boolean(nomination.share_note_on_wrapped),
+        photo_data_url:
+          typeof nomination.photo_data_url === "string"
+            ? nomination.photo_data_url
+            : null,
         status: nomination.status,
         category_name: category?.name ?? "Award",
         category_slug: category?.slug ?? "",

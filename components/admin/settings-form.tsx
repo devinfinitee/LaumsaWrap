@@ -4,10 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { CampaignSettings, WrappedSlideKey } from "@/types";
 import { saveSettingsAction } from "@/lib/actions/admin";
-import {
-  WRAPPED_SLIDE_KEYS,
-  WRAPPED_SLIDE_LABELS,
-} from "@/lib/settings";
+import { WRAPPED_SLIDE_LABELS } from "@/lib/settings";
 import { isoToLagosInput } from "@/lib/utils/datetime";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +13,20 @@ import {
   TextField,
 } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+
+const AWARD_SLIDE_KEYS = [
+  "friend_of_the_year",
+  "unexpected_connection",
+  "human_meme",
+  "academic_lifeline",
+] as const satisfies readonly WrappedSlideKey[];
+
+const SUPPORT_SLIDE_KEYS = [
+  "cover",
+  "photos",
+  "appreciation",
+  "closing",
+] as const satisfies readonly WrappedSlideKey[];
 
 export function SettingsForm({ settings }: { settings: CampaignSettings }) {
   const router = useRouter();
@@ -211,15 +222,32 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
           checked={values.wrapped_enabled}
           onChange={(event) => set("wrapped_enabled", event.target.checked)}
         />
-        <div className="grid gap-2 sm:grid-cols-2">
-          {WRAPPED_SLIDE_KEYS.map((key) => (
-            <CheckboxField
-              key={key}
-              label={WRAPPED_SLIDE_LABELS[key]}
-              checked={values.wrapped_slides.includes(key)}
-              onChange={() => toggleSlide(key)}
-            />
-          ))}
+        <div className="space-y-3">
+          <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
+            Each award section stays together on one card: the award name, the
+            nominee&apos;s name, their photo and the participant&apos;s line.
+            Turning one off removes that whole section from every card.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {AWARD_SLIDE_KEYS.map((key) => (
+              <CheckboxField
+                key={key}
+                label={`${WRAPPED_SLIDE_LABELS[key]} section`}
+                checked={values.wrapped_slides.includes(key)}
+                onChange={() => toggleSlide(key)}
+              />
+            ))}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SUPPORT_SLIDE_KEYS.map((key) => (
+              <CheckboxField
+                key={key}
+                label={WRAPPED_SLIDE_LABELS[key]}
+                checked={values.wrapped_slides.includes(key)}
+                onChange={() => toggleSlide(key)}
+              />
+            ))}
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField

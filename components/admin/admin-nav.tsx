@@ -114,7 +114,7 @@ export function AdminNav({
                       "ml-auto rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                       active
                         ? "bg-warm-cream/20 text-warm-cream"
-                        : "bg-gold/25 text-[#e2c177]",
+                        : "bg-gold/25 text-[#4a3a12]",
                     )}
                   >
                     {count}

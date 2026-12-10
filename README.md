@@ -37,7 +37,10 @@ not wrap `/admin/login`.
 - TypeScript in strict mode
 - Tailwind CSS v4 with `@theme` tokens
 - MongoDB Atlas (driver, not an ORM). Cards are rendered and exported in the
-  browser; no file storage is used.
+  browser. Photos are compressed and metadata-stripped in the browser, then
+  stored inline in the Wrapped and nomination documents; there is no external
+  file bucket. Images are data URLs, so keep them small (the browser targets
+  under 400 KB each, with a 1 MB server-side limit).
 - Admin auth is built in: bcrypt password hashes in the `admins` collection and
   a signed JWT session cookie (`jose`).
 - React Hook Form + Zod (the same schemas run in the browser and on the server)

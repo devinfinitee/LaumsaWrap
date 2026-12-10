@@ -322,6 +322,7 @@ export function buildWrappedSlides(input: {
   nominations: Array<{
     recipient_name: string;
     note: string | null;
+    photo_src?: string | null;
     category: {
       name: string;
       wrapped_slide_key: string | null;
@@ -336,10 +337,6 @@ export function buildWrappedSlides(input: {
 }): WrappedSlide[] {
   const { participantName, settings, nominations, appreciation } = input;
   const photos = (input.photos ?? []).filter((photo) => Boolean(photo.src));
-  const quotes = nominations
-    .map((nomination) => (nomination.note ?? "").trim())
-    .filter((note) => note.length > 0)
-    .slice(0, 2);
   const enabled = settings.wrapped_slides;
   const slides: WrappedSlide[] = [];
 
@@ -367,7 +364,7 @@ export function buildWrappedSlides(input: {
 
     if (key === "photos") {
       if (photos.length > 0) {
-        slides.push({ kind: "photos", photos, quotes });
+        slides.push({ kind: "photos", photos });
       }
       continue;
     }
@@ -397,6 +394,7 @@ export function buildWrappedSlides(input: {
       categoryName: match.category.name,
       recipientName: match.recipient_name,
       note: match.note,
+      photoSrc: match.photo_src ?? null,
       tone: TONES[key] ?? "burgundy",
     });
   }
@@ -456,7 +454,12 @@ export async function getWrappedView(
       if (!category) return null;
       return {
         recipient_name: row.recipient_name as string,
-        note: typeof row.note === "string" ? row.note : null,
+        note:
+          row.share_note_on_wrapped && typeof row.note === "string"
+            ? row.note
+            : null,
+        photo_src:
+          typeof row.photo_data_url === "string" ? row.photo_data_url : null,
         category: {
           name: category.name,
           wrapped_slide_key: category.wrapped_slide_key,

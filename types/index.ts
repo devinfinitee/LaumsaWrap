@@ -179,12 +179,13 @@ export type WrappedSlide =
       categoryName: string;
       recipientName: string;
       note: string | null;
+      /** The nominee's photo, if the participant added one for this award. */
+      photoSrc: string | null;
       tone: "burgundy" | "rose" | "gold" | "espresso";
     }
   | {
       kind: "photos";
       photos: WrappedPhoto[];
-      quotes: string[];
     }
   | {
       kind: "appreciation";

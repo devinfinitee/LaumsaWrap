@@ -16,22 +16,30 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { recordWrapShareAction } from "@/lib/actions/wraps";
 
 // Brand hexes are explicit so exported cards stay correct regardless of the
-// app's Tailwind theme. They mirror the admin sign-in card.
+// app's Tailwind theme. Sampled from the LAUMSA emblem: blue ring, cream field,
+// gold gear, red centre. Cards sit on ink with cream text; gold is decoration,
+// and muted body text uses a light red tint so it stays legible on ink.
 const BRAND = {
-  burgundy: "#642534",
-  rose: "#D5A89A",
-  gold: "#D6B56D",
-  espresso: "#291D1C",
-  espressoSoft: "#3A2D2C",
-  cream: "#F3E9DC",
+  blue: "#0365A8",
+  red: "#C04030",
+  redSoft: "#D9765F",
+  gold: "#BC9E5D",
+  ink: "#171310",
+  inkSoft: "#2A241F",
+  cream: "#FFFDF5",
+  // Legacy keys kept so the rest of the file reads unchanged.
+  burgundy: "#0365A8",
+  rose: "#C04030",
+  espresso: "#171310",
+  espressoSoft: "#2A241F",
 } as const;
 
 const PALETTE = {
-  background: BRAND.espresso,
+  background: BRAND.ink,
   foreground: BRAND.cream,
   accent: BRAND.gold,
-  muted: BRAND.rose,
-  divider: "rgba(214,181,109,0.55)",
+  muted: BRAND.redSoft,
+  divider: "rgba(188,158,93,0.55)",
 } as const;
 
 export type WrappedShareConfig = {
@@ -554,13 +562,26 @@ export function WrappedSlideCard({
 
     if (slide.kind === "award") {
       const name = slide.recipientName;
-      const nameSize = name.length > 26 ? 58 : name.length > 18 ? 72 : 92;
+      const nameSize = name.length > 30 ? 52 : name.length > 22 ? 64 : name.length > 15 ? 78 : 92;
+      const note = slide.note?.trim() ?? "";
+      const noteSize = note.length > 240 ? 27 : note.length > 170 ? 30 : note.length > 90 ? 33 : 37;
+
       return (
-        <>
-          <div>
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 24,
+            textAlign: "center",
+          }}
+        >
+          <div style={{ width: "100%" }}>
             <p
               style={{
-                fontSize: 26,
+                fontSize: 27,
                 letterSpacing: "0.2em",
                 textTransform: "uppercase",
                 color: palette.muted,
@@ -571,190 +592,165 @@ export function WrappedSlideCard({
             <div
               style={{
                 height: 2,
-                width: 110,
+                width: 120,
                 background: palette.accent,
-                marginTop: 22,
+                margin: "20px auto 0",
               }}
             />
           </div>
 
-          <div>
-            <p
+          <p
+            className="font-display"
+            style={{
+              width: "100%",
+              fontSize: nameSize,
+              lineHeight: 1.02,
+              letterSpacing: "-0.03em",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {name}
+          </p>
+
+          {slide.photoSrc ? (
+            <div
               style={{
-                fontSize: 28,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: palette.accent,
+                width: 520,
+                height: 520,
+                borderRadius: "50%",
+                overflow: "hidden",
+                flexShrink: 0,
+                boxShadow: `0 0 0 6px ${BRAND.cream}, 0 0 0 10px ${palette.accent}`,
+                background: BRAND.espressoSoft,
               }}
             >
-              Goes to
-            </p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slide.photoSrc}
+                alt={`${name}, nominated for ${slide.label}`}
+                crossOrigin="anonymous"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center",
+                  display: "block",
+                }}
+              />
+            </div>
+          ) : (
+            <div
+              aria-hidden
+              style={{
+                width: 520,
+                height: 520,
+                borderRadius: "50%",
+                flexShrink: 0,
+                boxShadow: `0 0 0 6px ${BRAND.cream}, 0 0 0 10px ${palette.accent}`,
+                background: `linear-gradient(145deg, ${BRAND.burgundy}, ${BRAND.espressoSoft})`,
+                display: "grid",
+                placeItems: "center",
+                color: palette.foreground,
+                fontSize: 150,
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              {initialsOf(name)}
+            </div>
+          )}
+
+          {note ? (
             <p
               className="font-display"
               style={{
-                fontSize: nameSize,
-                lineHeight: 0.96,
-                letterSpacing: "-0.03em",
-                marginTop: 18,
+                width: "100%",
+                fontSize: noteSize,
+                fontStyle: "italic",
+                lineHeight: 1.34,
+                color: palette.muted,
+                overflowWrap: "anywhere",
               }}
             >
-              {name}
+              &ldquo;{note}&rdquo;
             </p>
-
-            {slide.note ? (
-              <p
-                className="font-display"
-                style={{
-                  fontSize: 34,
-                  fontStyle: "italic",
-                  lineHeight: 1.3,
-                  marginTop: 32,
-                  color: palette.muted,
-                  display: "-webkit-box",
-                  WebkitLineClamp: 5,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
-                &ldquo;{slide.note}&rdquo;
-              </p>
-            ) : null}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              fontSize: 22,
-              letterSpacing: "0.16em",
-              textTransform: "uppercase",
-              color: palette.muted,
-            }}
-          >
-            <span>Friendship Wrapped {year}</span>
-            <span style={{ color: palette.accent }}>Named by a friend</span>
-          </div>
-        </>
+          ) : null}
+        </div>
       );
     }
 
     if (slide.kind === "photos") {
       const list = slide.photos.slice(0, 3);
-      const quotes = (slide.quotes ?? []).slice(0, 2);
-      const size =
-        quotes.length > 0
-          ? list.length === 1
-            ? 440
-            : list.length === 2
-              ? 330
-              : 300
-          : list.length === 1
-            ? 640
-            : list.length === 2
-              ? 480
-              : 420;
+      // Circles stay large. One photo is over half the card width; two stack
+      // vertically so both keep that size; three sit two-up with the third
+      // centred, which is the biggest size that still fits the card.
+      const size = list.length === 1 ? 600 : list.length === 2 ? 520 : 440;
+      const stacked = list.length <= 2;
 
       return (
         <div
           style={{
             flex: 1,
             display: "flex",
-            flexDirection: "column",
+            flexWrap: "wrap",
+            flexDirection: stacked ? "column" : "row",
             justifyContent: "center",
-            gap: quotes.length > 0 ? 36 : 24,
+            alignItems: "center",
+            alignContent: "center",
+            gap: stacked ? 22 : 20,
+            width: "100%",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              alignItems: "center",
-              gap: 22,
-            }}
-          >
-            {list.map((photo, photoIndex) => (
-              <figure
-                key={photoIndex}
+          {list.map((photo, photoIndex) => (
+            <figure
+              key={photoIndex}
+              style={{
+                margin: 0,
+                width: size,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
+            >
+              <div
                 style={{
-                  margin: 0,
                   width: size,
+                  height: size,
+                  borderRadius: "50%",
+                  overflow: "hidden",
+                  boxShadow: `0 0 0 5px ${BRAND.cream}, 0 0 0 9px ${BRAND.gold}`,
                 }}
               >
-                <div
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.src}
+                  alt=""
+                  crossOrigin="anonymous"
                   style={{
-                    width: size,
-                    height: size,
-                    borderRadius: "50%",
-                    overflow: "hidden",
-                    boxShadow: `0 0 0 4px ${BRAND.gold}`,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    display: "block",
                   }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo.src}
-                    alt=""
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      display: "block",
-                    }}
-                  />
-                </div>
-                {photo.caption ? (
-                  <figcaption
-                    className="font-display"
-                    style={{
-                      marginTop: 12,
-                      textAlign: "center",
-                      fontSize: 24,
-                      lineHeight: 1.3,
-                      fontStyle: "italic",
-                      color: palette.muted,
-                    }}
-                  >
-                    {photo.caption}
-                  </figcaption>
-                ) : null}
-              </figure>
-            ))}
-          </div>
-
-          {quotes.length > 0 ? (
-            <div>
-              <p
-                style={{
-                  fontSize: 22,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: palette.accent,
-                }}
-              >
-                What you appreciate
-              </p>
-              {quotes.map((quote, quoteIndex) => (
-                <p
-                  key={quoteIndex}
+                />
+              </div>
+              {photo.caption ? (
+                <figcaption
                   className="font-display"
                   style={{
-                    fontSize: quotes.length > 1 ? 34 : 42,
-                    lineHeight: 1.32,
+                    marginTop: 14,
+                    textAlign: "center",
+                    fontSize: 24,
+                    lineHeight: 1.3,
                     fontStyle: "italic",
-                    marginTop: 18,
                     color: palette.foreground,
-                    display: "-webkit-box",
-                    WebkitLineClamp: quotes.length > 1 ? 3 : 5,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
+                    overflowWrap: "anywhere",
                   }}
                 >
-                  &ldquo;{quote}&rdquo;
-                </p>
-              ))}
-            </div>
-          ) : null}
+                  {photo.caption}
+                </figcaption>
+              ) : null}
+            </figure>
+          ))}
         </div>
       );
     }
@@ -965,7 +961,7 @@ export function WrappedSlideCard({
             flexDirection: "column",
             justifyContent: "space-between",
             gap: 24,
-            padding: "36px 80px 32px",
+            padding: "52px 80px 180px",
           }}
         >
           {body}
@@ -1022,10 +1018,19 @@ function slideName(slide: WrappedSlide): string {
   if (slide.kind === "cover") return "Cover";
   if (slide.kind === "closing") return "Closing";
   if (slide.kind === "appreciation") return "Appreciation";
-  if (slide.kind === "photos") return "Photos & words";
+  if (slide.kind === "photos") return "Photos";
   return slide.label;
 }
 
 function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
+}
+
+function initialsOf(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }

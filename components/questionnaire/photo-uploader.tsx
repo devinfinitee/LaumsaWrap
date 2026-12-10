@@ -4,6 +4,12 @@ import { useRef, useState } from "react";
 import { Check, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField, TextField } from "@/components/ui/field";
+import {
+  MAX_INPUT_BYTES,
+  compressImage,
+  formatBytes,
+  ImagePreparationError,
+} from "@/lib/utils/image-compression";
 
 /**
  * A photo after the browser has resized and re-encoded it. `src` is the
@@ -19,88 +25,7 @@ export type DraftPhoto = {
   bytes: number;
 };
 
-const MAX_INPUT_BYTES = 15 * 1024 * 1024;
-const TARGET_BYTES = 400 * 1024;
-const MAX_SIDE = 1600;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
-
-async function decodeImage(file: File): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function drawResized(image: HTMLImageElement, maxSide: number): HTMLCanvasElement {
-  const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.drawImage(image, 0, 0, width, height);
-  }
-  return canvas;
-}
-
-function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode image"))),
-      "image/webp",
-      quality,
-    );
-  });
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read image"));
-    reader.readAsDataURL(blob);
-  });
-}
-
-/**
- * Resize the longest side to 1600 px, re-encode as WebP (which also strips
- * EXIF/GPS), then step quality down from 0.8 to 0.6 and shrink dimensions
- * until the result is under 400 KB.
- */
-async function compressPhoto(
-  file: File,
-): Promise<{ src: string; bytes: number }> {
-  const image = await decodeImage(file);
-  let maxSide = MAX_SIDE;
-  let quality = 0.8;
-  let blob = await toBlob(drawResized(image, maxSide), quality);
-
-  while (blob.size > TARGET_BYTES && quality > 0.6) {
-    quality = Math.max(0.6, quality - 0.1);
-    blob = await toBlob(drawResized(image, maxSide), quality);
-  }
-
-  let guard = 0;
-  while (blob.size > TARGET_BYTES && maxSide > 480 && guard < 8) {
-    maxSide = Math.round(maxSide * 0.82);
-    blob = await toBlob(drawResized(image, maxSide), 0.6);
-    guard += 1;
-  }
-
-  return { src: await blobToDataUrl(blob), bytes: blob.size };
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
 
 export function PhotoUploader({
   max,
@@ -150,18 +75,20 @@ export function PhotoUploader({
       }
 
       try {
-        const compressed = await compressPhoto(file);
+        const compressed = await compressImage(file);
         next.push({
           id: crypto.randomUUID(),
-          src: compressed.src,
+          src: compressed.dataUrl,
           caption: "",
           consent: false,
           originalBytes: file.size,
           bytes: compressed.bytes,
         });
-      } catch {
+      } catch (error) {
         setLocalError(
-          `${file.name} could not be read. Choose a JPEG, PNG or WebP. If it is a HEIC photo, convert it to JPEG first.`,
+          error instanceof ImagePreparationError
+            ? `${file.name}: ${error.message}`
+            : `${file.name} could not be read. Choose a JPEG, PNG or WebP.`,
         );
       }
     }

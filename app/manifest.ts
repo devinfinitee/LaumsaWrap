@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Nominate the friends who made your year, then get a personal Friendship Wrapped.",
     start_url: "/",
     display: "standalone",
-    background_color: "#fff8f7",
-    theme_color: "#642534",
+    background_color: "#fffdf5",
+    theme_color: "#0365a8",
     icons: [
       {
         src: SITE_CONFIG.brand.logo,

@@ -83,6 +83,11 @@ export type NominationDoc = {
   note: string | null;
   share_note_on_wrapped?: boolean;
   note_flagged?: boolean;
+  /** A compressed, metadata-stripped photo of the nominee for this award. */
+  photo_data_url?: string | null;
+  photo_mime?: "image/webp" | "image/jpeg" | "image/png" | null;
+  photo_consent_at?: Date | null;
+  photo_consent_version?: string | null;
   status: "pending" | "valid" | "invalid";
   created_at: Date;
 };
