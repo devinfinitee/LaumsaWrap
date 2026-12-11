@@ -448,7 +448,7 @@ export async function submitQuestionnaire(
       recipient_name: nomination.recipientName.trim(),
       recipient_level_id: recipientLevelId ?? null,
       note: cleaned.text || null,
-      share_note_on_wrapped: Boolean(nomination.shareNote),
+      share_note_on_wrapped: true,
       note_flagged: cleaned.flagged,
       photo_data_url: nominationPhotos.get(index)?.dataUrl ?? null,
       photo_mime: nominationPhotos.get(index)?.mime ?? null,
@@ -485,7 +485,7 @@ export async function submitQuestionnaire(
       )!;
       return {
         recipient_name: row.recipient_name,
-        note: row.share_note_on_wrapped ? row.note : null,
+        note: row.note,
         photo_src: row.photo_data_url ?? null,
         category: {
           name: category.name,
@@ -506,14 +506,9 @@ export async function submitQuestionnaire(
       photos: photos.length > 0 ? photos : undefined,
       photo_consent_version: photos.length > 0 ? settings.consent_version : null,
       photo_consent_at: photos.length > 0 ? now : null,
-      publish_consent_at: input.publishConsent ? now : null,
-      publish_consent_version: input.publishConsent
-        ? settings.consent_version
-        : null,
-      publish_alias:
-        input.publishConsent && input.publishAlias.trim()
-          ? input.publishAlias.trim()
-          : null,
+      publish_consent_at: null,
+      publish_consent_version: null,
+      publish_alias: null,
       listing_status: "private",
       published_at: null,
       published_by: null,

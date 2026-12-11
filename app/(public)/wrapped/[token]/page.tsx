@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, ShieldAlert } from "lucide-react";
 import { WrappedDeck } from "@/components/wrapped/wrapped-deck";
+import { PublishConsentToggle } from "@/components/wrapped/publish-consent-toggle";
 import { Container } from "@/components/ui/layout";
 import { Notice } from "@/components/ui/notice";
 import { getWrappedView } from "@/lib/data/campaign";
@@ -47,6 +48,14 @@ export default async function WrappedPage({
             year={view.year}
             association={view.association}
             socialDirector={view.socialDirector}
+          />
+        </div>
+
+        <div className="mt-6">
+          <PublishConsentToggle
+            token={token}
+            initialConsented={view.publishConsent}
+            initialPublished={view.published}
           />
         </div>
 

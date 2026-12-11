@@ -82,8 +82,6 @@ export function QuestionnaireForm({
       directoryOptIn: true,
       consent: false,
       nominations: [],
-      publishConsent: false,
-      publishAlias: "",
       company: "",
       startedAt,
     },
@@ -186,7 +184,6 @@ export function QuestionnaireForm({
       recipientProfileId: student?.id ?? null,
       recipientLevelCode: levelCode,
       note,
-      shareNote: false,
       photo: null,
     };
 
@@ -557,22 +554,6 @@ export function QuestionnaireForm({
                                   `nominations.${selectedIndex}.note`,
                                 )}
                               />
-                              <div className="mt-2">
-                                <CheckboxField
-                                  label="Show this line in this award's section on my Wrapped."
-                                  description="Off by default. If you later choose the public gallery, opted-in lines can appear on your published card. The line is never shown to your nominee on its own, and never in the public nominations list."
-                                  checked={Boolean(
-                                    values.nominations[selectedIndex]?.shareNote,
-                                  )}
-                                  onChange={(event) =>
-                                    form.setValue(
-                                      `nominations.${selectedIndex}.shareNote`,
-                                      event.target.checked,
-                                      { shouldDirty: true },
-                                    )
-                                  }
-                                />
-                              </div>
                             </div>
 
                             <NominationPhotoInput
@@ -727,15 +708,6 @@ export function QuestionnaireForm({
                         {field.note ? (
                           <p className="mt-1 text-[12.5px] leading-relaxed text-on-surface-variant">
                             &ldquo;{field.note}&rdquo;
-                            {field.shareNote ? (
-                              <span className="ml-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-primary">
-                                on my Wrapped
-                              </span>
-                            ) : (
-                              <span className="ml-1.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-on-surface-variant/70">
-                                private
-                              </span>
-                            )}
                           </p>
                         ) : null}
                       </div>
@@ -780,31 +752,6 @@ export function QuestionnaireForm({
                 </ul>
               </section>
             ) : null}
-
-            <section>
-              <h3 className="eyebrow text-on-surface-variant">
-                Public gallery
-              </h3>
-              <div className="mt-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
-                <CheckboxField
-                  label="You may consider my Wrapped for the public gallery."
-                  description="Off by default. Published wraps show your name or an alias, never your matric number, email, private notes, or nominations received."
-                  error={errors.publishConsent?.message}
-                  {...form.register("publishConsent")}
-                />
-                {values.publishConsent ? (
-                  <TextField
-                    containerClassName="mt-3"
-                    label="Show me as (optional)"
-                    placeholder="Leave blank to use your first name"
-                    maxLength={40}
-                    hint={`${(values.publishAlias ?? "").length}/40`}
-                    error={errors.publishAlias?.message}
-                    {...form.register("publishAlias")}
-                  />
-                ) : null}
-              </div>
-            </section>
 
             <div className="flex gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
               <ShieldCheck

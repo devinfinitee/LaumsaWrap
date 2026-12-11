@@ -97,8 +97,6 @@ export const nominationInputSchema = z.object({
   recipientProfileId: objectId.nullish(),
   recipientLevelCode: z.string().nullish(),
   note: optionalNote,
-  /** The text is private unless the participant opts in to showing it. */
-  shareNote: z.boolean().optional().default(false),
   /** Optional photo of the nominee for this award. */
   photo: nomineePhotoSchema.nullish(),
 });
@@ -126,14 +124,6 @@ export const questionnaireSchema = z
       .max(3, "You can add up to 3 photos")
       .optional()
       .default([]),
-    /** Opt-in to the public gallery. Off by default. */
-    publishConsent: z.boolean().optional().default(false),
-    publishAlias: z
-      .string()
-      .trim()
-      .max(40, "Keep your alias under 40 characters")
-      .optional()
-      .default(""),
     company: z.string().optional(),
     startedAt: z.number().optional(),
     turnstileToken: z.string().optional(),
