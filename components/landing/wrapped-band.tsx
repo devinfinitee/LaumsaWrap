@@ -2,8 +2,19 @@ import Image from "next/image";
 import { Container } from "@/components/ui/layout";
 import type { CampaignSettings } from "@/types";
 
-export function WrappedBand({ settings }: { settings: CampaignSettings }) {
-  const slides = settings.wrapped_slides.length;
+const SUPPORT_SLIDE_KEYS = ["cover", "photos", "appreciation", "closing"];
+
+export function WrappedBand({
+  settings,
+  categoryCount,
+}: {
+  settings: CampaignSettings;
+  categoryCount: number;
+}) {
+  const slides =
+    settings.wrapped_slides.filter((key) =>
+      SUPPORT_SLIDE_KEYS.includes(key),
+    ).length + categoryCount;
 
   return (
     <section className="grain overflow-hidden bg-deep-espresso py-12 text-warm-cream sm:py-16">
@@ -13,7 +24,7 @@ export function WrappedBand({ settings }: { settings: CampaignSettings }) {
             Your story deck
           </span>
           <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.14em] text-dusty-rose">
-            {slides} {slides === 1 ? "slide" : "slides"}
+            Up to {slides} {slides === 1 ? "slide" : "slides"}
           </span>
         </div>
 
@@ -24,8 +35,8 @@ export function WrappedBand({ settings }: { settings: CampaignSettings }) {
             </h2>
             <p className="mt-4 max-w-prose text-[14px] leading-relaxed text-dusty-rose">
               Every participant receives a private, token-protected set of story
-              cards highlighting their Friend of the Year,{" "}
-              {settings.comedy_slide_label} pick, and Academic Lifeline.
+              cards built from every award category they filled in, plus their
+              photos and an appreciation message.
             </p>
           </div>
 

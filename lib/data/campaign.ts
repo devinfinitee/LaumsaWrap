@@ -2,6 +2,7 @@
 import { cache } from "react";
 import type {
   AcademicLevel,
+  AdminRole,
   Announcement,
   AwardCategory,
   AwardResult,
@@ -13,16 +14,20 @@ import type {
   WrappedSlideKey,
 } from "@/types";
 import { DEFAULT_SETTINGS, mergeSettings } from "@/lib/settings";
+import { getCurrentAdmin } from "@/lib/auth";
+import { buildWrappedSlides } from "@/lib/wrapped/build-slides";
 import { getDb } from "@/lib/db/mongo";
 import {
   COLLECTIONS,
   hex,
   iso,
+  objectId,
   type AnnouncementDoc,
   type CategoryDoc,
   type LevelDoc,
   type ProfileDoc,
   type SettingsDoc,
+  type WrappedDoc,
 } from "@/lib/db/types";
 import {
   mapAnnouncementDoc,
@@ -310,110 +315,13 @@ export type WrappedView = {
   publishConsent: boolean;
   published: boolean;
   consentVersion: string;
+  /** True only when opened with the participant's raw private token. */
+  canManageConsent: boolean;
+  /** True when an admin opened an unpublished or unconsented card by wrap id. */
+  adminOnly: boolean;
 };
 
-const TONES: Record<string, "burgundy" | "rose" | "gold" | "espresso"> = {
-  friend_of_the_year: "burgundy",
-  unexpected_connection: "rose",
-  human_meme: "gold",
-  academic_lifeline: "espresso",
-};
-
-export function buildWrappedSlides(input: {
-  participantName: string;
-  settings: CampaignSettings;
-  nominations: Array<{
-    recipient_name: string;
-    note: string | null;
-    photo_src?: string | null;
-    category: {
-      name: string;
-      wrapped_slide_key: string | null;
-    };
-  }>;
-  appreciation: {
-    body: string;
-    senderName: string | null;
-    isAnonymous: boolean;
-  } | null;
-  photos?: Array<{ src: string; caption: string | null }> | null;
-}): WrappedSlide[] {
-  const { participantName, settings, nominations, appreciation } = input;
-  const photos = (input.photos ?? []).filter((photo) => Boolean(photo.src));
-  const enabled = settings.wrapped_slides;
-  const slides: WrappedSlide[] = [];
-
-  for (const key of enabled) {
-    if (key === "cover") {
-      slides.push({
-        kind: "cover",
-        name: participantName,
-        year: settings.campaign_year,
-        association: settings.association_name,
-        socialDirector: settings.social_director,
-      });
-      continue;
-    }
-
-    if (key === "closing") {
-      slides.push({
-        kind: "closing",
-        year: settings.campaign_year,
-        association: settings.association_name,
-        socialDirector: settings.social_director,
-      });
-      continue;
-    }
-
-    if (key === "photos") {
-      if (photos.length > 0) {
-        slides.push({ kind: "photos", photos });
-      }
-      continue;
-    }
-
-    if (key === "appreciation") {
-      if (appreciation) {
-        slides.push({
-          kind: "appreciation",
-          body: appreciation.body,
-          from: appreciation.isAnonymous ? null : appreciation.senderName,
-          isAnonymous: appreciation.isAnonymous,
-        });
-      }
-      continue;
-    }
-
-    const match = nominations.find(
-      (nomination) => nomination.category.wrapped_slide_key === key,
-    );
-    if (!match) continue;
-
-    slides.push({
-      kind: "award",
-      slideKey: key,
-      label:
-        key === "human_meme" ? settings.comedy_slide_label : match.category.name,
-      categoryName: match.category.name,
-      recipientName: match.recipient_name,
-      note: match.note,
-      photoSrc: match.photo_src ?? null,
-      tone: TONES[key] ?? "burgundy",
-    });
-  }
-
-  if (slides.length === 0) {
-    slides.push({
-      kind: "cover",
-      name: participantName,
-      year: settings.campaign_year,
-      association: settings.association_name,
-      socialDirector: settings.social_director,
-    });
-  }
-
-  return slides;
-}
+const WRAPPED_VIEW_ROLES: AdminRole[] = ["owner", "admin", "wrap_publisher"];
 
 export async function getWrappedView(
   rawToken: string,
@@ -422,10 +330,35 @@ export async function getWrappedView(
   const db = await getDb();
   if (!db) return null;
 
-  const wrapped = await db
-    .collection(COLLECTIONS.wrapped)
+  let wrapped = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
     .findOne({ token_hash: hashWrappedToken(rawToken), is_published: true });
+  let viaToken = Boolean(wrapped);
+
+  if (!wrapped && /^[a-f0-9]{24}$/i.test(rawToken)) {
+    const _id = objectId(rawToken);
+    if (_id) {
+      wrapped = await db
+        .collection<WrappedDoc>(COLLECTIONS.wrapped)
+        .findOne({ _id, is_published: true });
+      viaToken = false;
+    }
+  }
   if (!wrapped) return null;
+
+  // A shared wrap-id link opens the same view as the participant token, but
+  // only while the card is published and consented. Otherwise admins only.
+  let adminOnly = false;
+  if (!viaToken) {
+    const isPublic =
+      wrapped.listing_status === "published" &&
+      Boolean(wrapped.publish_consent_at);
+    if (!isPublic) {
+      const admin = await getCurrentAdmin();
+      if (!admin || !WRAPPED_VIEW_ROLES.includes(admin.role)) return null;
+      adminOnly = true;
+    }
+  }
 
   const [profile, settingsDocs] = await Promise.all([
     db
@@ -436,7 +369,7 @@ export async function getWrappedView(
   if (!profile) return null;
 
   const settings = settingsFromDocs(settingsDocs);
-  if (!settings.wrapped_enabled) return null;
+  if (!settings.wrapped_enabled && !adminOnly) return null;
 
   const nominations = await db
     .collection(COLLECTIONS.nominations)
@@ -464,7 +397,9 @@ export async function getWrappedView(
         photo_src:
           typeof row.photo_data_url === "string" ? row.photo_data_url : null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };
@@ -514,16 +449,19 @@ export async function getWrappedView(
       : [],
   });
 
-  const viewCount = ((wrapped.view_count as number) ?? 0) + 1;
-  await db.collection(COLLECTIONS.wrapped).updateOne(
-    { _id: wrapped._id },
-    {
-      $inc: { view_count: 1 },
-      ...(wrapped.first_viewed_at
-        ? {}
-        : { $set: { first_viewed_at: new Date() } }),
-    },
-  );
+  let viewCount = ((wrapped.view_count as number) ?? 0);
+  if (!adminOnly) {
+    viewCount += 1;
+    await db.collection(COLLECTIONS.wrapped).updateOne(
+      { _id: wrapped._id },
+      {
+        $inc: { view_count: 1 },
+        ...(wrapped.first_viewed_at
+          ? {}
+          : { $set: { first_viewed_at: new Date() } }),
+      },
+    );
+  }
 
   return {
     slides,
@@ -535,6 +473,8 @@ export async function getWrappedView(
     publishConsent: Boolean(wrapped.publish_consent_at),
     published: wrapped.listing_status === "published",
     consentVersion: settings.consent_version,
+    canManageConsent: viaToken,
+    adminOnly,
   };
 }
 

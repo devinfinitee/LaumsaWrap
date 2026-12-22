@@ -15,7 +15,8 @@ import {
   type WrappedDoc,
 } from "@/lib/db/types";
 import { mapCategoryDoc, mapLevelDoc } from "@/lib/db/map";
-import { getCampaignSettings, buildWrappedSlides } from "@/lib/data/campaign";
+import { getCampaignSettings } from "@/lib/data/campaign";
+import { buildWrappedSlides } from "@/lib/wrapped/build-slides";
 import { questionnaireSchema, zodFieldErrors } from "@/lib/validations/schemas";
 import { generateWrappedToken, hashWrappedToken } from "@/lib/utils/token";
 import { normalizeName, normalizeStudentId } from "@/lib/utils/text";
@@ -488,7 +489,9 @@ export async function submitQuestionnaire(
         note: row.note,
         photo_src: row.photo_data_url ?? null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };

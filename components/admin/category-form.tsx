@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AwardCategory } from "@/types";
 import { saveCategoryAction } from "@/lib/actions/admin";
-import { WRAPPED_SLIDE_LABELS, WRAPPED_SLIDE_KEYS } from "@/lib/settings";
+import { WRAPPED_SLIDE_LABELS } from "@/lib/settings";
 import { isoToLagosInput } from "@/lib/utils/datetime";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,14 +128,20 @@ export function CategoryForm({ category }: { category?: AwardCategory }) {
           <option value="both">Shortlist + student vote</option>
         </SelectField>
         <SelectField
-          label="Wrapped slide"
+          label="Legacy card style key"
+          hint="Optional. Every filled category appears on the card; this only keeps the original style and the Human Meme label."
           value={values.wrappedSlideKey}
           onChange={(event) => set("wrappedSlideKey", event.target.value)}
           error={fieldErrors.wrappedSlideKey}
         >
-          <option value="">No slide</option>
-          {WRAPPED_SLIDE_KEYS.filter(
-            (key) => key !== "cover" && key !== "closing",
+          <option value="">Default style</option>
+          {(
+            [
+              "friend_of_the_year",
+              "unexpected_connection",
+              "human_meme",
+              "academic_lifeline",
+            ] as const
           ).map((key) => (
             <option key={key} value={key}>
               {WRAPPED_SLIDE_LABELS[key]}

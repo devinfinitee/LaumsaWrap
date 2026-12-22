@@ -279,3 +279,53 @@ export async function recordWrapShareAction(
 
   return { ok: true, data: { path: `/wraps/${parsed.data.wrapId}` } };
 }
+
+const adminActionSchema = z.object({
+  wrapId: z.string().trim().regex(/^[a-f0-9]{24}$/i, "Unknown wrap"),
+  action: z.enum(["open", "download", "share"]),
+  channel: z.enum(["web_share", "copy_link", "whatsapp"]).optional(),
+  slide: z.coerce.number().int().min(0).max(200).optional(),
+});
+
+/**
+ * Audit trail for the admin wrap page. Every open, download and share writes
+ * an entry with the admin, the wrap id and the time.
+ */
+export async function recordWrapAdminAction(
+  raw: unknown,
+): Promise<ActionResult> {
+  const actor = await requireAdminAction(WRAP_ROLES);
+  if (!actor) return unauthorised();
+
+  const parsed = adminActionSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, error: { message: "That action was not valid." } };
+  }
+
+  const db = await getDb();
+  if (!db) return generic();
+
+  const wrapId = objectId(parsed.data.wrapId);
+  if (!wrapId) return generic();
+
+  const wrapped = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
+    .findOne({ _id: wrapId }, { projection: { _id: 1 } });
+  if (!wrapped) return generic();
+
+  await writeAudit({
+    actor,
+    action: `wrap.admin_${parsed.data.action}`,
+    entityType: "wrapped",
+    entityId: parsed.data.wrapId,
+    metadata: {
+      wrap_id: parsed.data.wrapId,
+      ...(parsed.data.channel ? { channel: parsed.data.channel } : {}),
+      ...(parsed.data.slide !== undefined
+        ? { slide: parsed.data.slide }
+        : {}),
+    },
+  });
+
+  return { ok: true, data: null };
+}

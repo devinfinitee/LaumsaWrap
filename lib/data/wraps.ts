@@ -13,7 +13,8 @@ import {
   type SettingsDoc,
   type WrappedDoc,
 } from "@/lib/db/types";
-import { buildWrappedSlides, settingsFromDocs } from "./campaign";
+import { settingsFromDocs } from "./campaign";
+import { buildWrappedSlides } from "@/lib/wrapped/build-slides";
 import type { CampaignSettings, WrappedSlide } from "@/types";
 
 /**
@@ -145,7 +146,9 @@ async function loadWrapView(
         photo_src:
           typeof row.photo_data_url === "string" ? row.photo_data_url : null,
         category: {
+          slug: category.slug,
           name: category.name,
+          sort_order: category.sort_order,
           wrapped_slide_key: category.wrapped_slide_key,
         },
       };
@@ -312,7 +315,7 @@ export async function getPublishedWraps(): Promise<{
 
   const docs = await db
     .collection<WrappedDoc>(COLLECTIONS.wrapped)
-    .find({ listing_status: "published" })
+    .find({ listing_status: "published", publish_consent_at: { $ne: null } })
     .sort({ published_at: -1 })
     .limit(60)
     .toArray();
@@ -344,7 +347,11 @@ export async function getPublishedWrap(
 
   const wrapped = await db
     .collection<WrappedDoc>(COLLECTIONS.wrapped)
-    .findOne({ _id, listing_status: "published" });
+    .findOne({
+      _id,
+      listing_status: "published",
+      publish_consent_at: { $ne: null },
+    });
   if (!wrapped) return null;
 
   const view = await loadWrapView(db, wrapped, false);

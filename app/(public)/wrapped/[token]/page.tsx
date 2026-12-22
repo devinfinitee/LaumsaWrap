@@ -51,13 +51,20 @@ export default async function WrappedPage({
           />
         </div>
 
-        <div className="mt-6">
-          <PublishConsentToggle
-            token={token}
-            initialConsented={view.publishConsent}
-            initialPublished={view.published}
-          />
-        </div>
+        {view.canManageConsent ? (
+          <div className="mt-6">
+            <PublishConsentToggle
+              token={token}
+              initialConsented={view.publishConsent}
+              initialPublished={view.published}
+            />
+          </div>
+        ) : view.adminOnly ? (
+          <Notice tone="warning" className="mt-6">
+            Admin preview. This card is not published or has no publication
+            consent, so this link only opens for signed-in admins.
+          </Notice>
+        ) : null}
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <Link

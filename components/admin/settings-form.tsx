@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { CampaignSettings, WrappedSlideKey } from "@/types";
+import type { AwardCategory, CampaignSettings, WrappedSlideKey } from "@/types";
 import { saveSettingsAction } from "@/lib/actions/admin";
 import { WRAPPED_SLIDE_LABELS } from "@/lib/settings";
 import { isoToLagosInput } from "@/lib/utils/datetime";
@@ -14,13 +14,6 @@ import {
 } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 
-const AWARD_SLIDE_KEYS = [
-  "friend_of_the_year",
-  "unexpected_connection",
-  "human_meme",
-  "academic_lifeline",
-] as const satisfies readonly WrappedSlideKey[];
-
 const SUPPORT_SLIDE_KEYS = [
   "cover",
   "photos",
@@ -28,7 +21,13 @@ const SUPPORT_SLIDE_KEYS = [
   "closing",
 ] as const satisfies readonly WrappedSlideKey[];
 
-export function SettingsForm({ settings }: { settings: CampaignSettings }) {
+export function SettingsForm({
+  settings,
+  categories,
+}: {
+  settings: CampaignSettings;
+  categories: AwardCategory[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +48,7 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
     results_revealed_at: isoToLagosInput(settings.results_revealed_at),
     wrapped_enabled: settings.wrapped_enabled,
     wrapped_slides: settings.wrapped_slides,
+    hidden_award_categories: settings.hidden_award_categories,
     comedy_slide_label: settings.comedy_slide_label,
     card_requires_full_questionnaire: settings.card_requires_full_questionnaire,
     directory_search_enabled: settings.directory_search_enabled,
@@ -67,6 +67,15 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
         ? current.wrapped_slides.filter((item) => item !== key)
         : [...current.wrapped_slides, key];
       return { ...current, wrapped_slides: list };
+    });
+  }
+
+  function toggleHiddenCategory(slug: string) {
+    setValues((current) => {
+      const list = current.hidden_award_categories.includes(slug)
+        ? current.hidden_award_categories.filter((item) => item !== slug)
+        : [...current.hidden_award_categories, slug];
+      return { ...current, hidden_award_categories: list };
     });
   }
 
@@ -224,25 +233,40 @@ export function SettingsForm({ settings }: { settings: CampaignSettings }) {
         />
         <div className="space-y-3">
           <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
-            Each award section stays together on one card: the award name, the
-            nominee&apos;s name, their photo and the participant&apos;s line.
-            Turning one off removes that whole section from every card.
+            Every award category a participant fills in gets a section on their
+            card: the award name, the nominee&apos;s name, their photo and the
+            participant&apos;s line. Tick a category below to hide that whole
+            section from every card. Unticked categories always appear when the
+            participant filled them in.
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {AWARD_SLIDE_KEYS.map((key) => (
-              <CheckboxField
-                key={key}
-                label={`${WRAPPED_SLIDE_LABELS[key]} section`}
-                checked={values.wrapped_slides.includes(key)}
-                onChange={() => toggleSlide(key)}
-              />
-            ))}
-          </div>
+          {categories.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {categories.map((category) => (
+                <CheckboxField
+                  key={category.slug}
+                  label={`Hide ${category.name}`}
+                  description={
+                    category.is_active
+                      ? undefined
+                      : "Inactive category. Not shown in the questionnaire."
+                  }
+                  checked={values.hidden_award_categories.includes(
+                    category.slug,
+                  )}
+                  onChange={() => toggleHiddenCategory(category.slug)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
+              No award categories exist yet.
+            </p>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             {SUPPORT_SLIDE_KEYS.map((key) => (
               <CheckboxField
                 key={key}
-                label={WRAPPED_SLIDE_LABELS[key]}
+                label={`${WRAPPED_SLIDE_LABELS[key]} slide`}
                 checked={values.wrapped_slides.includes(key)}
                 onChange={() => toggleSlide(key)}
               />

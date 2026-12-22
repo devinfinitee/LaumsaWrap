@@ -13,7 +13,7 @@ export default async function LandingPage() {
     <>
       <Hero settings={settings} />
       <HowItWorks />
-      <WrappedBand settings={settings} />
+      <WrappedBand settings={settings} categoryCount={categories.length} />
       <AwardsPreview categories={categories} />
       <DeadlineStrip settings={settings} />
       <Faq settings={settings} />

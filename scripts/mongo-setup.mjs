@@ -99,7 +99,12 @@ const SETTINGS = [
   [
     "wrapped_slides",
     ["cover", "friend_of_the_year", "unexpected_connection", "human_meme", "academic_lifeline", "photos", "appreciation", "closing"],
-    "Slides administrators allow in generated cards.",
+    "Support slides included in generated cards. Award slides come from nominations.",
+  ],
+  [
+    "hidden_award_categories",
+    [],
+    "Award category slugs hidden from every Wrapped card.",
   ],
   ["comedy_slide_label", "Human Meme", "Label for the comedy slide."],
   ["card_requires_full_questionnaire", false, "If true, only completed questionnaires receive a card."],

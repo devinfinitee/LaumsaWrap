@@ -50,7 +50,7 @@ export type WrappedShareConfig = {
 };
 
 /** html-to-image can capture before images decode. Wait for every <img> first. */
-async function waitForImages(node: HTMLElement): Promise<void> {
+export async function waitForImages(node: HTMLElement): Promise<void> {
   const images = Array.from(node.querySelectorAll("img"));
   await Promise.all(
     images.map(
@@ -336,7 +336,13 @@ export function WrappedDeck({
             key={`${slide.kind}-${slideIndex}`}
             className="w-[82%] shrink-0 snap-center sm:w-[320px]"
           >
-            <SlidePreview slide={slide} year={year} />
+            <WrappedSlidePreview
+              slide={slide}
+              year={year}
+              association={association}
+              socialDirector={socialDirector}
+              participantName={participantName}
+            />
             <div className="mt-3 flex items-center justify-between px-1">
               <p className="text-[11px] text-on-surface-variant">
                 {slideName(slide)} · {slideIndex + 1} of {slides.length}
@@ -422,12 +428,18 @@ export function WrappedDeck({
   );
 }
 
-function SlidePreview({
+export function WrappedSlidePreview({
   slide,
   year,
+  association = "",
+  socialDirector = "",
+  participantName = "",
 }: {
   slide: WrappedSlide;
   year: number;
+  association?: string;
+  socialDirector?: string;
+  participantName?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.3);
@@ -459,9 +471,9 @@ function SlidePreview({
         <WrappedSlideCard
           slide={slide}
           year={year}
-          association=""
-          socialDirector=""
-          participantName=""
+          association={association}
+          socialDirector={socialDirector}
+          participantName={participantName}
           bare
         />
       </div>
@@ -1014,7 +1026,7 @@ export function slideBackground(_slide: WrappedSlide): string {
   return BRAND.espresso;
 }
 
-function slideName(slide: WrappedSlide): string {
+export function slideName(slide: WrappedSlide): string {
   if (slide.kind === "cover") return "Cover";
   if (slide.kind === "closing") return "Closing";
   if (slide.kind === "appreciation") return "Appreciation";

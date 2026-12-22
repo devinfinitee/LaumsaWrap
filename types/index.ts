@@ -174,7 +174,9 @@ export type WrappedSlide =
     }
   | {
       kind: "award";
-      slideKey: WrappedSlideKey;
+      /** Legacy key for the four original categories; null for newer ones. */
+      slideKey: WrappedSlideKey | null;
+      categorySlug: string;
       label: string;
       categoryName: string;
       recipientName: string;
@@ -227,6 +229,8 @@ export type CampaignSettings = {
   results_revealed_at: string | null;
   wrapped_enabled: boolean;
   wrapped_slides: WrappedSlideKey[];
+  /** Award category slugs hidden from every Wrapped card by an admin. */
+  hidden_award_categories: string[];
   comedy_slide_label: string;
   card_requires_full_questionnaire: boolean;
   scope_levels: string[];

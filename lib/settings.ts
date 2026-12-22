@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
     "appreciation",
     "closing",
   ],
+  hidden_award_categories: [],
   comedy_slide_label: "Human Meme",
   card_requires_full_questionnaire: false,
   scope_levels: ["100", "200", "300", "400", "500", "600"],
@@ -85,6 +86,12 @@ function normaliseSettings(settings: CampaignSettings): CampaignSettings {
       ? settings.questionnaire_status
       : "closed",
     wrapped_slides: allowed.length > 0 ? allowed : ["cover", "closing"],
+    hidden_award_categories: Array.isArray(settings.hidden_award_categories)
+      ? settings.hidden_award_categories.filter(
+          (slug): slug is string =>
+            typeof slug === "string" && slug.trim().length > 0,
+        )
+      : [],
     nominations_minimum: Math.max(1, Number(settings.nominations_minimum) || 1),
     max_photos_per_wrapped: Math.min(
       3,

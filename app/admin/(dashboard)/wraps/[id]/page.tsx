@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
 import { AdminPageHeader, Panel } from "@/components/admin/ui";
+import { AdminWrapViewer } from "@/components/admin/admin-wrap-viewer";
 import { CopyLinkButton } from "@/components/admin/copy-link-button";
 import { WrapDetailControls } from "@/components/admin/wrap-detail-controls";
 import { Badge } from "@/components/ui/badge";
-import { WrappedDeck } from "@/components/wrapped/wrapped-deck";
 import { requireAdminPage } from "@/lib/auth";
 import { getWrapAdminView } from "@/lib/data/wraps";
 
@@ -44,7 +42,7 @@ export default async function AdminWrapDetailPage({
 
   const hasConsent = Boolean(view.publish_consent_at);
   const canShare = view.display_status === "published" && hasConsent;
-  const publicPath = `/wraps/${view.id}`;
+  const cardPath = `/wrapped/${view.id}`;
 
   return (
     <div className="space-y-6">
@@ -63,59 +61,37 @@ export default async function AdminWrapDetailPage({
         }
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <Panel
-          title="Preview"
-          description="Swipe through the cards the way they will be shared. Private lines are left out; read those on the submission detail. Download uses the same 1080 × 1920 export."
-        >
-          <WrappedDeck
-            slides={view.slides}
-            participantName={view.participant_name}
-            year={view.year}
-            association={view.association}
-            socialDirector={view.socialDirector}
-            published={view.listing_status === "published"}
-            share={{
-              wrapId: view.id,
-              publicPath: `/wraps/${view.id}`,
-              canCopyLink:
-                view.display_status === "published" && hasConsent,
-              blockedReason: !hasConsent
-                ? "No publication consent. Download is allowed, but the public link cannot be shared."
-                : view.display_status !== "published"
-                  ? "Publish this card before copying its public link."
-                  : undefined,
-            }}
-          />
-        </Panel>
+      <Panel
+        title="Card preview"
+        description="The full card at a readable size and a phone-size preview. Open the card link, download the 1080 × 1920 PNG, or share the image and link. Every open, download and share is written to the audit log."
+      >
+        <AdminWrapViewer
+          wrapId={view.id}
+          slides={view.slides}
+          participantName={view.participant_name}
+          year={view.year}
+          association={view.association}
+          socialDirector={view.socialDirector}
+          adminOnly={!canShare}
+        />
+      </Panel>
 
-        <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
           <Panel
             title="Card link"
-            description="Open the public card or copy its link. Downloads match the shareable version, so private lines are never included."
+            description="Open the card view participants use, or copy its link. Downloads match the shareable version, so private lines are never included."
           >
             <p className="break-all rounded-md bg-surface-container-low px-3 py-2 font-mono text-[11.5px] text-on-surface-variant">
-              {publicPath}
+              {cardPath}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {canShare ? (
-                <>
-                  <CopyLinkButton path={publicPath} label="Copy public link" />
-                  <Link
-                    href={publicPath}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-outline-variant px-2.5 text-[12px] font-medium text-on-surface hover:border-primary hover:text-primary"
-                  >
-                    Open card
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </Link>
-                </>
+                <CopyLinkButton path={cardPath} label="Copy card link" />
               ) : (
                 <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
                   This card is not public yet. Publish it and confirm the
-                  participant&apos;s consent to make the link work. You can still
-                  preview and download it above.
+                  participant&apos;s consent to make the link work for anyone
+                  else. Signed-in admins can still open it.
                 </p>
               )}
             </div>
@@ -179,7 +155,6 @@ export default async function AdminWrapDetailPage({
             ) : null}
           </dl>
           </Panel>
-        </div>
       </div>
     </div>
   );
