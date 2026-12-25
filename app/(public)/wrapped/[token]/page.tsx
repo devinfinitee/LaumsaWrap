@@ -48,6 +48,14 @@ export default async function WrappedPage({
             year={view.year}
             association={view.association}
             socialDirector={view.socialDirector}
+            participantShare={
+              view.canManageConsent
+                ? {
+                    token,
+                    path: `/wrapped/${encodeURIComponent(token)}`,
+                  }
+                : undefined
+            }
           />
         </div>
 
@@ -113,9 +121,9 @@ export default async function WrappedPage({
           />
           <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
             This page is private and will not appear in search results. Anyone
-            holding this link can open your cards, so share the saved image, not
-            the address bar. Opened {view.viewCount}{" "}
-            {view.viewCount === 1 ? "time" : "times"}.
+            holding this link can open your cards, so only send it to people you
+            choose. The link never shows your matric number or email. Opened{" "}
+            {view.viewCount} {view.viewCount === 1 ? "time" : "times"}.
           </p>
         </div>
 

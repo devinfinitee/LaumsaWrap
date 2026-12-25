@@ -34,6 +34,8 @@ import {
 } from "@/lib/validations/schemas";
 import { lagosInputToIso } from "@/lib/utils/datetime";
 import { writeAudit } from "@/lib/utils/audit";
+import { deleteParticipantData } from "@/lib/participants/delete-core";
+import { createMongoParticipantDeleteStore } from "@/lib/data/participant-delete";
 
 const BCRYPT_ROUNDS = 12;
 
@@ -689,6 +691,54 @@ export async function flagSubmissionAction(raw: unknown): Promise<ActionResult> 
   revalidatePath("/admin/submissions");
   revalidatePath(`/admin/submissions/${parsed.data.submissionId}`);
   return { ok: true, data: null };
+}
+
+const deleteParticipantSchema = z.object({
+  submissionId: z.string().trim().regex(/^[a-f0-9]{24}$/i, "Unknown submission"),
+  confirmation: z.string().trim().min(1).max(80),
+});
+
+/**
+ * Permanent participant deletion. Only the Social Director (owner role) can
+ * run this. The typed matric confirmation is checked on the server as well as
+ * in the dialog, every related record is removed, and one anonymised audit
+ * entry is written after the deletion succeeds.
+ */
+export async function deleteParticipantAction(
+  raw: unknown,
+): Promise<ActionResult<{ message: string }>> {
+  const actor = await requireAdminAction(["owner"]);
+  if (!actor) return unauthorised();
+
+  const parsed = deleteParticipantSchema.safeParse(raw);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const db = await getDb();
+  if (!db) return generic();
+
+  const store = createMongoParticipantDeleteStore(db);
+  const result = await deleteParticipantData({
+    actor: { id: actor.id, role: actor.role },
+    submissionId: parsed.data.submissionId,
+    confirmation: parsed.data.confirmation,
+    store,
+  });
+
+  if (!result.ok) {
+    return { ok: false, error: { message: result.message } };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/submissions");
+  revalidatePath(`/admin/submissions/${parsed.data.submissionId}`);
+  revalidatePath("/admin/wraps");
+  revalidatePath("/admin/awards");
+  revalidatePath("/wraps");
+  revalidatePath("/awards");
+  revalidatePath("/");
+  revalidatePath("/participate");
+
+  return { ok: true, data: { message: result.data.message } };
 }
 
 /* -------------------------------------------------------------------------- */

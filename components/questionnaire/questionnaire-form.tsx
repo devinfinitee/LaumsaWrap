@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useFieldArray,
@@ -16,6 +16,7 @@ import {
   LockKeyhole,
   Pencil,
   ShieldCheck,
+  Trash2,
   X,
 } from "lucide-react";
 import type {
@@ -29,6 +30,15 @@ import {
   type QuestionnaireInput,
 } from "@/lib/validations/schemas";
 import { submitQuestionnaire } from "@/lib/actions/questionnaire";
+import {
+  clearQuestionnaireDraft,
+  createQuestionnaireDraft,
+  hasMeaningfulDraft,
+  loadQuestionnaireDraft,
+  saveQuestionnaireDraft,
+  summarizeDraft,
+  type QuestionnaireDraft,
+} from "@/lib/questionnaire/draft";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +57,43 @@ import {
 import { cn } from "@/lib/utils/text";
 
 const STEP_LABELS = ["About you", "Nominations", "Photos", "Review"] as const;
+
+function initialFormValues(startedAt: number): QuestionnaireInput {
+  return {
+    fullName: "",
+    levelCode: "",
+    studentId: "",
+    email: "",
+    directoryOptIn: true,
+    consent: false,
+    nominations: [],
+    photos: [],
+    company: "",
+    startedAt,
+    turnstileToken: "",
+  };
+}
+
+function formatSavedTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "earlier";
+  return date.toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Compare saved content without the timestamp, so autosave does not loop. */
+function draftFingerprint(draft: QuestionnaireDraft): string {
+  return JSON.stringify({
+    step: draft.step,
+    values: draft.values,
+    photos: draft.photos,
+    open_slug: draft.open_slug,
+  });
+}
 
 export function QuestionnaireForm({
   categories,
@@ -70,21 +117,28 @@ export function QuestionnaireForm({
   const [submitting, setSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [startedAt] = useState(() => Date.now());
+  const [draftChecked, setDraftChecked] = useState(false);
+  const [pendingDraft, setPendingDraft] = useState<QuestionnaireDraft | null>(
+    null,
+  );
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<{
+    state: "idle" | "saved" | "error";
+    message?: string;
+  }>({ state: "idle" });
+  const draftTimerRef = useRef<number | null>(null);
+  const lastSavedFingerprintRef = useRef("");
+  const stepRef = useRef(step);
+  const photosRef = useRef(photos);
+  const openSlugRef = useRef(openSlug);
+  const submittingRef = useRef(submitting);
+  const submittedRef = useRef(false);
+  const pendingDraftRef = useRef(pendingDraft);
 
   const form = useForm<QuestionnaireInput>({
     resolver: zodResolver(questionnaireSchema),
     mode: "onTouched",
-    defaultValues: {
-      fullName: "",
-      levelCode: "",
-      studentId: "",
-      email: "",
-      directoryOptIn: true,
-      consent: false,
-      nominations: [],
-      company: "",
-      startedAt,
-    },
+    defaultValues: initialFormValues(startedAt),
   });
 
   const { fields, append, remove, update } = useFieldArray({
@@ -95,6 +149,12 @@ export function QuestionnaireForm({
   const values = form.watch();
   const errors = form.formState.errors;
 
+  stepRef.current = step;
+  photosRef.current = photos;
+  openSlugRef.current = openSlug;
+  submittingRef.current = submitting;
+  pendingDraftRef.current = pendingDraft;
+
   const inScopeLevels =
     settings.scope_levels.length > 0
       ? levels.filter((level) => settings.scope_levels.includes(level.code))
@@ -103,6 +163,132 @@ export function QuestionnaireForm({
   useEffect(() => {
     form.setValue("startedAt", startedAt);
   }, [form, startedAt]);
+
+  const buildCurrentDraft = useCallback(
+    (stepOverride?: number): QuestionnaireDraft => {
+      const current = form.getValues();
+      return createQuestionnaireDraft({
+        step: stepOverride ?? stepRef.current,
+        values: {
+          fullName: current.fullName ?? "",
+          levelCode: current.levelCode ?? "",
+          studentId: current.studentId ?? "",
+          email: current.email ?? "",
+          directoryOptIn: Boolean(current.directoryOptIn),
+          consent: Boolean(current.consent),
+          nominations: (current.nominations ?? []).map((nomination) => ({
+            categorySlug: nomination.categorySlug ?? "",
+            recipientName: nomination.recipientName ?? "",
+            recipientProfileId: nomination.recipientProfileId ?? null,
+            recipientLevelCode: nomination.recipientLevelCode ?? null,
+            note: nomination.note ?? "",
+            photo: nomination.photo?.dataUrl
+              ? {
+                  dataUrl: nomination.photo.dataUrl,
+                  consent: Boolean(nomination.photo.consent),
+                }
+              : null,
+          })),
+        },
+        photos: photosRef.current,
+        openSlug: openSlugRef.current,
+      });
+    },
+    [form],
+  );
+
+  const saveDraftNow = useCallback(
+    (stepOverride?: number) => {
+      if (typeof window === "undefined") return;
+      if (
+        submittingRef.current ||
+        pendingDraftRef.current ||
+        submittedRef.current
+      ) {
+        return;
+      }
+      const draft = buildCurrentDraft(stepOverride);
+      if (!hasMeaningfulDraft(draft)) {
+        clearQuestionnaireDraft(window.localStorage);
+        lastSavedFingerprintRef.current = "";
+        return;
+      }
+      const fingerprint = draftFingerprint(draft);
+      if (fingerprint === lastSavedFingerprintRef.current) return;
+      const result = saveQuestionnaireDraft(window.localStorage, draft);
+      if (!result.ok) {
+        setDraftStatus({ state: "error", message: result.error });
+        return;
+      }
+      lastSavedFingerprintRef.current = fingerprint;
+      setDraftStatus({
+        state: "saved",
+        message: `Draft saved on this device at ${formatSavedTime(draft.saved_at)}`,
+      });
+    },
+    [buildCurrentDraft],
+  );
+
+  useEffect(() => {
+    try {
+      const loaded = loadQuestionnaireDraft(window.localStorage);
+      if (loaded && hasMeaningfulDraft(loaded)) {
+        setPendingDraft(loaded);
+      } else if (loaded) {
+        clearQuestionnaireDraft(window.localStorage);
+      }
+    } catch {
+      // Storage can be unavailable in private modes; the form still works.
+    }
+    setDraftChecked(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftChecked || pendingDraft || submitting) return;
+    if (draftTimerRef.current !== null) {
+      window.clearTimeout(draftTimerRef.current);
+    }
+    draftTimerRef.current = window.setTimeout(() => {
+      draftTimerRef.current = null;
+      saveDraftNow();
+    }, 650);
+    return () => {
+      if (draftTimerRef.current !== null) {
+        window.clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
+    };
+  }, [
+    values,
+    photos,
+    step,
+    openSlug,
+    draftChecked,
+    pendingDraft,
+    submitting,
+    saveDraftNow,
+  ]);
+
+  useEffect(() => {
+    const flush = () => {
+      if (draftTimerRef.current !== null) {
+        window.clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
+      saveDraftNow();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [saveDraftNow]);
 
   function scrollToTop() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -114,6 +300,52 @@ export function QuestionnaireForm({
     setPhotoError(null);
     setStep(next);
     setOpenSlug(null);
+    openSlugRef.current = null;
+    saveDraftNow(next);
+    scrollToTop();
+  }
+
+  function applyPendingDraft() {
+    if (!pendingDraft) return;
+    form.reset({
+      ...initialFormValues(startedAt),
+      ...pendingDraft.values,
+      nominations: pendingDraft.values.nominations.map((nomination) => ({
+        ...nomination,
+        photo: nomination.photo ? { ...nomination.photo } : null,
+      })) as QuestionnaireInput["nominations"],
+      startedAt,
+      company: "",
+      turnstileToken: "",
+    });
+    setPhotos(pendingDraft.photos.map((photo) => ({ ...photo })));
+    setStep(pendingDraft.step);
+    setOpenSlug(pendingDraft.open_slug);
+    setPendingDraft(null);
+    setConfirmStartOver(false);
+    setServerError(null);
+    setPhotoError(null);
+    lastSavedFingerprintRef.current = draftFingerprint(pendingDraft);
+    setDraftStatus({
+      state: "saved",
+      message: `Draft restored from ${formatSavedTime(pendingDraft.saved_at)}`,
+    });
+    scrollToTop();
+  }
+
+  function discardPendingDraft() {
+    clearQuestionnaireDraft(window.localStorage);
+    lastSavedFingerprintRef.current = "";
+    form.reset(initialFormValues(startedAt));
+    setPhotos([]);
+    setStep(0);
+    setOpenSlug(null);
+    setConfirmStartOver(false);
+    setPendingDraft(null);
+    setServerError(null);
+    setPhotoError(null);
+    setTurnstileToken("");
+    setDraftStatus({ state: "idle" });
     scrollToTop();
   }
 
@@ -242,6 +474,10 @@ export function QuestionnaireForm({
         return;
       }
 
+      submittedRef.current = true;
+      clearQuestionnaireDraft(window.localStorage);
+      lastSavedFingerprintRef.current = "";
+      setDraftStatus({ state: "idle" });
       router.push(
         `/participate/success?token=${encodeURIComponent(result.data.token)}`,
       );
@@ -253,6 +489,111 @@ export function QuestionnaireForm({
       scrollToTop();
     },
   );
+
+  if (pendingDraft) {
+    const summary = summarizeDraft(pendingDraft, categories);
+    return (
+      <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 sm:p-7">
+        <p className="eyebrow text-primary">Saved on this device</p>
+        <h2 className="mt-3 font-display text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight text-deep-espresso">
+          Continue where you stopped
+        </h2>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-on-surface-variant">
+          We found a questionnaire draft saved in this browser. It stays on this
+          device and is not sent to the server until you submit.
+        </p>
+
+        <dl className="mt-5 grid gap-3 rounded-lg bg-warm-cream p-4 text-[13px] sm:grid-cols-2">
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+              You stopped at
+            </dt>
+            <dd className="mt-1 font-medium">
+              Step {summary.stepIndex + 1} · {summary.stepLabel}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+              Last saved
+            </dt>
+            <dd className="mt-1 font-medium">
+              {formatSavedTime(summary.savedAt)}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+            Saved awards ({summary.savedAwards.length})
+          </p>
+          {summary.savedAwards.length > 0 ? (
+            <ul className="mt-2 divide-y divide-outline-variant rounded-lg border border-outline-variant bg-surface-container-lowest px-4">
+              {summary.savedAwards.map((award) => (
+                <li
+                  key={award.categorySlug}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-2.5"
+                >
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">
+                    {award.categoryName}
+                  </span>
+                  <span className="text-[13px] font-medium">
+                    {award.recipientName}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-[12.5px] text-on-surface-variant">
+              No nominations saved yet.
+            </p>
+          )}
+          {summary.photoCount > 0 ? (
+            <p className="mt-2 text-[12px] text-on-surface-variant">
+              {summary.photoCount} Wrapped{" "}
+              {summary.photoCount === 1 ? "photo" : "photos"} saved in this
+              draft.
+            </p>
+          ) : null}
+        </div>
+
+        {confirmStartOver ? (
+          <Notice tone="warning" className="mt-5" title="Start over?">
+            <p>
+              This deletes the saved draft in this browser, including any
+              photos in it. It cannot be undone.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="danger" size="sm" onClick={discardPendingDraft}>
+                <Trash2 className="size-3.5" aria-hidden />
+                Yes, delete draft and start over
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmStartOver(false)}
+              >
+                Keep my draft
+              </Button>
+            </div>
+          </Notice>
+        ) : (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button size="lg" onClick={applyPendingDraft}>
+              Continue where you stopped
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => setConfirmStartOver(true)}
+            >
+              Start over
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <form
@@ -280,6 +621,29 @@ export function QuestionnaireForm({
       />
 
       <StepIndicator step={step} />
+
+      {draftChecked ? (
+        <div className="space-y-1">
+          {draftStatus.state !== "idle" ? (
+            <p
+              role="status"
+              className={cn(
+                "text-[11.5px] leading-relaxed",
+                draftStatus.state === "error"
+                  ? "font-medium text-on-error-container"
+                  : "text-on-surface-variant",
+              )}
+            >
+              {draftStatus.message}
+            </p>
+          ) : (
+            <p className="text-[11.5px] leading-relaxed text-on-surface-variant">
+              Your progress is saved in this browser on this device, not on the
+              server, until you submit.
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {!submissionsEnabled ? (
         <Notice tone="warning" title="Preview mode">

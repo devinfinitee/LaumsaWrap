@@ -134,8 +134,8 @@ export default async function ParticipatePage() {
           <div className="mt-10 rounded-lg border border-outline-variant bg-warm-cream p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
             <p className="text-[12.5px] leading-relaxed text-on-surface-variant">
               <span className="font-medium text-on-surface">{phase.label}.</span>{" "}
-              {phase.detail}. You can stop halfway and come back on this device,
-              but your draft is not saved.
+              {phase.detail}. You can stop halfway and come back on this device:
+              progress is saved in this browser only, not on the server.
             </p>
             <ButtonLink
               href="/participate/form"

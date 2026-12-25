@@ -6,6 +6,7 @@ import type { ActionResult, AdminRole } from "@/types";
 import { requireAdminAction } from "@/lib/auth";
 import { getDb } from "@/lib/db/mongo";
 import { COLLECTIONS, objectId, type WrappedDoc } from "@/lib/db/types";
+import { hashWrappedToken } from "@/lib/utils/token";
 import { writeAudit } from "@/lib/utils/audit";
 
 /**
@@ -278,6 +279,53 @@ export async function recordWrapShareAction(
   });
 
   return { ok: true, data: { path: `/wraps/${parsed.data.wrapId}` } };
+}
+
+const participantShareSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  channel: z.enum(["web_share", "whatsapp", "copy_link"]),
+  slide: z.coerce.number().int().min(0).max(200).optional(),
+});
+
+/**
+ * Records a share from the participant's private Wrapped page. The recipient
+ * is never stored; the audit entry holds only the wrap id, channel and
+ * optional slide number. No name, matric number or email is written.
+ */
+export async function recordParticipantShareAction(
+  raw: unknown,
+): Promise<ActionResult> {
+  const parsed = participantShareSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: { message: "That share action was not valid." },
+    };
+  }
+
+  const db = await getDb();
+  if (!db) return generic();
+
+  const wrapped = await db
+    .collection<WrappedDoc>(COLLECTIONS.wrapped)
+    .findOne(
+      { token_hash: hashWrappedToken(parsed.data.token), is_published: true },
+      { projection: { _id: 1 } },
+    );
+  if (!wrapped?._id) return generic();
+
+  await writeAudit({
+    actor: null,
+    action: "wrap.participant_share",
+    entityType: "wrapped",
+    entityId: wrapped._id.toHexString(),
+    metadata: {
+      channel: parsed.data.channel,
+      ...(parsed.data.slide !== undefined ? { slide: parsed.data.slide } : {}),
+    },
+  });
+
+  return { ok: true, data: null };
 }
 
 const adminActionSchema = z.object({

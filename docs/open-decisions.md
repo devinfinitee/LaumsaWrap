@@ -110,6 +110,12 @@ pass it on" to the accurate version. Only one private message is shown on a
 card (the most recent); decide whether that cap is acceptable or the card
 should list up to three.
 
+**Decided (December 2026):** Private messages need no admin approval to appear
+on the recipient's card. Every `pending` or `approved` message linked to the
+profile appears there; only `rejected` and `removed` messages stay hidden. The
+participant's shared private link opens the same cards, so recipients they
+choose see the same message.
+
 ---
 
 ## 5. Directory cold start
@@ -264,6 +270,72 @@ break ties?
 
 **Recommendation:** Allow shared awards and say so in the award rules. A
 tiebreak that is invented after the votes are in will look rigged.
+
+---
+
+## 13. Participant deletion, questionnaire drafts and Wrapped sharing
+
+**Decided:** December 2026, with the workspace owner.
+
+### Permanent participant deletion
+
+- **Who:** the Social Director is the existing `owner` admin role. Only `owner`
+  sees the Delete action and passes the server check; `admin`,
+  `wrap_publisher` and `moderator` cannot delete.
+- **Confirmation:** the admin must type the participant's matric number in the
+  dialog. The server checks the same value and rejects a mismatch.
+- **Scope:** profile, submissions, nominations made by the participant,
+  nominations/appreciations about the participant, votes cast, nominees and
+  the participant's Wrapped card (including its publication fields). There is
+  no soft delete and no undo.
+- **Photos:** photos remain inline data URLs in MongoDB (no private bucket).
+  Deleting the nomination and wrapped documents removes the embedded photos in
+  the same operation. Because not every MongoDB deployment supports
+  multi-collection transactions, the delete flow snapshots the documents first
+  and restores them if any delete, photo-verification or audit step fails.
+- **Audit:** one `participant.deleted` entry after success. It stores the admin
+  id, time and an anonymised `p_<sha256 prefix>` participant reference only. It
+  never stores the participant's name, matric number or email, and
+  `actor_email` is left null. If the audit entry cannot be written, the snapshot
+  is restored and the admin sees a retry message.
+
+### Questionnaire drafts
+
+- **Deviation from the original draft spec:** drafts live only in this
+  browser's `localStorage` under `friendship-wrapped:questionnaire-draft:v1`.
+  There is no server-side draft collection, no email OTP, and no private photo
+  bucket for drafts. This was chosen over adding a new identity flow and email
+  provider.
+- Drafts autosave while the participant fills the form, on step change and when
+  the page is hidden or closed. The resume screen shows the saved step, saved
+  awards, photo count and last-saved time. "Start over" confirms and deletes
+  the local draft.
+- Drafts stay on the device: clearing browser data, switching device or opening
+  a private window loses them. The draft is deleted after a successful submit
+  and is never visible to admins or the public.
+
+### Wrapped link sharing
+
+- Participants can share a card image through the Web Share API where file
+  sharing is supported. Elsewhere the card page offers WhatsApp and copy-link
+  buttons for the participant's private link.
+- The link uses the existing `/wrapped/<token>` path. It opens the same cards
+  the participant sees, never includes matric number or email, and only includes
+  nomination notes the participant marked to show on the Wrapped.
+- Private appreciation messages need no admin approval (see decision 4). Pending
+  and approved messages show on the same cards, so people the participant sends
+  the link to see the same message. Rejected and removed messages never show.
+- Participant share actions write `wrap.participant_share` audit entries with
+  the wrap id, channel and optional slide number. The recipient is never stored.
+- Card images decode before display, use explicit dimensions, load only for the
+  visible slide and its neighbours, and fall back to a server WebP-to-JPEG
+  conversion route if an older browser cannot decode WebP. The deck falls back
+  to a vertical stack if CSS scroll-snap is unsupported and sizes the card from
+  the visible viewport height with a JS fallback for `dvh`.
+
+**Still manual:** live testing in WhatsApp/Instagram in-app browsers, older
+Android Chrome and iOS Safari at 360px/390px widths. No device farm or MongoDB
+integration environment is available in this workspace.
 
 ---
 

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/wrapped-slides.test.ts",
+    "test": "tsx --test tests/wrapped-slides.test.ts tests/participant-delete.test.ts tests/questionnaire-draft.test.ts tests/wrapped-carousel.test.ts",
     "db:setup": "node scripts/mongo-setup.mjs",
     "check": "npm run typecheck && npm run build"
   },
@@ -26,6 +26,7 @@
     "react-hook-form": "^7.62.0",
     "recharts": "^2.15.4",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

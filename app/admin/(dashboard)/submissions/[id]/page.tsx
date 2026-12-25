@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { AdminPageHeader, Panel } from "@/components/admin/ui";
 import { RemoveNoteButton } from "@/components/admin/remove-note-button";
 import { SubmissionFlagControl } from "@/components/admin/submission-flag-control";
+import { DeleteParticipantButton } from "@/components/admin/delete-participant-button";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { requireAdminPage } from "@/lib/auth";
@@ -183,6 +184,24 @@ export default async function SubmissionDetailPage({
               note={submission.review_note}
             />
           </Panel>
+
+          {admin.role === "owner" && submission.profile ? (
+            <Panel
+              title="Delete participant"
+              description="Social Director only. Permanent and irreversible."
+            >
+              <p className="mb-3 text-[12px] leading-relaxed text-on-surface-variant">
+                Removes the participant&apos;s profile, submission, nominations,
+                appreciation text, photos, Wrapped card, publication records and
+                votes. Nominations and award entries about them are removed too.
+              </p>
+              <DeleteParticipantButton
+                submissionId={submission.id}
+                studentId={submission.profile.student_id}
+                participantName={submission.profile.full_name}
+              />
+            </Panel>
+          ) : null}
 
           <Panel title="Technical">
             <dl className="space-y-2 text-[12px]">

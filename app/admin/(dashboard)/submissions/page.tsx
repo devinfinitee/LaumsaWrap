@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
+import { DeleteParticipantButton } from "@/components/admin/delete-participant-button";
 import { requireAdminPage } from "@/lib/auth";
 import { listSubmissions, getLevels, ADMIN_PAGE_SIZE } from "@/lib/data/admin";
 import { formatCampaignDay } from "@/lib/settings";
@@ -35,7 +36,8 @@ export default async function SubmissionsPage({
     page?: string;
   }>;
 }) {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
+  const isOwner = admin.role === "owner";
 
   const params = await searchParams;
   const page = Math.max(1, Number(params.page) || 1);
@@ -162,7 +164,11 @@ export default async function SubmissionsPage({
         </form>
 
         <DataTable
-          head={["Student", "Level", "Submitted", "Nominations", "Status"]}
+          head={
+            isOwner
+              ? ["Student", "Level", "Submitted", "Nominations", "Status", "Actions"]
+              : ["Student", "Level", "Submitted", "Nominations", "Status"]
+          }
           empty={rows.length === 0}
         >
           {rows.map((row) => (
@@ -196,6 +202,16 @@ export default async function SubmissionsPage({
               <td className={tdClass}>
                 <StatusBadge status={row.status} />
               </td>
+              {isOwner ? (
+                <td className={tdClass}>
+                  <DeleteParticipantButton
+                    submissionId={row.id}
+                    studentId={row.student_id}
+                    participantName={row.full_name}
+                    compact
+                  />
+                </td>
+              ) : null}
             </tr>
           ))}
         </DataTable>

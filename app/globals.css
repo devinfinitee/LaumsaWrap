@@ -177,6 +177,8 @@
 
   .deck {
     scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
 
@@ -186,6 +188,50 @@
 
   .deck > * {
     scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  /*
+    Card width follows the visible viewport height so a whole card fits inside
+    WhatsApp and Instagram in-app browsers. --wrapped-vh is set from JS as a
+    fallback; browsers with dvh use that directly. No 100vh.
+  */
+  .wrapped-slide-frame {
+    width: clamp(
+      210px,
+      min(82%, 320px, calc((var(--wrapped-vh, 1vh) * 100 - 11rem) * 0.5625)),
+      100%
+    );
+  }
+
+  @supports (height: 100dvh) {
+    .wrapped-slide-frame {
+      width: clamp(
+        210px,
+        min(82%, 320px, calc((100dvh - 11rem) * 0.5625)),
+        100%
+      );
+    }
+  }
+
+  @media (min-width: 640px) {
+    .wrapped-slide-frame {
+      width: clamp(
+        210px,
+        min(320px, calc((var(--wrapped-vh, 1vh) * 100 - 11rem) * 0.5625)),
+        320px
+      );
+    }
+
+    @supports (height: 100dvh) {
+      .wrapped-slide-frame {
+        width: clamp(
+          210px,
+          min(320px, calc((100dvh - 11rem) * 0.5625)),
+          320px
+        );
+      }
+    }
   }
 
   .no-scrollbar {
