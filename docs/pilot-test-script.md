@@ -47,7 +47,7 @@ Set up:
 | B10 | Submit a valid entry | Redirected to success page with a personal link |
 | B11 | Copy the link, open it | Wrapped deck loads with cover, chosen awards, closing |
 | B12 | Submit the same student ID again | Blocked as a duplicate; message says one entry per student |
-| B13 | Submit rapidly several times from one IP | Rate-limit message appears |
+| B13 | Submit more than 30 valid entries from one IP in an hour | Rate-limit message appears; failed or duplicate attempts do not count |
 | B14 | View source on the success page | Token is in the URL only; no token in HTML meta or scripts |
 | B15 | Open `/participate/form` while the DB is unconfigured | Banner says preview, submit disabled |
 

@@ -45,11 +45,14 @@ return. Nothing imports the raw collections into a page.
 
 - Parse input with the shared Zod schema before touching the database. The same
   schema runs in the browser, so validation messages match.
-- Questionnaire: honeypot field, minimum dwell time, IP hash rate limit,
-  Turnstile verification, duplicate check, and a compensating rollback across
-  the four writes (profile, submission, nominations, wrapped card). MongoDB's
-  free tier has no multi-document transactions, so each step is undone
-  explicitly if a later one fails.
+- Questionnaire: honeypot field, minimum dwell time, connection rate limit,
+  per-matric rate limit, Turnstile verification, duplicate check, and a
+  compensating rollback across the four writes (profile, submission,
+  nominations, wrapped card). MongoDB's free tier has no multi-document
+  transactions, so each step is undone explicitly if a later one fails. The two
+  limits count only completed submissions (30 per connection per hour, 3 per
+  matric per hour), so a typo, photo error, duplicate or failed human check
+  does not use up the allowance.
 - Appreciation: honeypot, dwell time, rate limit, Turnstile, consent recorded
   only for public messages, private messages rejected from approval.
 - Voting: campaign window, category window, category mode, nominee must be
@@ -118,7 +121,11 @@ campaign team cannot read the hash back into a token. See
 
 - Database-backed throttle (`request_throttle`), keyed by `bucket:ip_hash`. IPs
   are hashed with `THROTTLE_IP_SALT`; raw IPs are not stored. Each request
-  counts existing timestamps in the window before writing a new one.
+  counts existing timestamps in the window before writing a new one. The
+  questionnaire uses a read-only check first and records a timestamp only after
+  the submission is saved, at 30 completed entries per connection per hour and
+  3 per matric per hour. Shared campus connections and retries after form errors
+  are therefore not locked out by failed attempts.
 - Directory search is throttled harder than submissions because it is
   unauthenticated and enumerable.
 - Honeypot field (`company`) and a two-second minimum dwell time on both public

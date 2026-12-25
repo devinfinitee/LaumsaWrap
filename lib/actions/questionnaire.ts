@@ -22,7 +22,10 @@ import { generateWrappedToken, hashWrappedToken } from "@/lib/utils/token";
 import { normalizeName, normalizeStudentId } from "@/lib/utils/text";
 import { cleanNote } from "@/lib/utils/moderation";
 import { getClientIp, getUserAgent, hashIp } from "@/lib/utils/request";
-import { consumeRateLimit } from "@/lib/utils/throttle";
+import {
+  checkRateLimit,
+  recordRateLimit,
+} from "@/lib/utils/throttle";
 import { verifyTurnstile } from "@/lib/utils/turnstile";
 
 type SubmitResult = { token: string };
@@ -34,6 +37,9 @@ const DUPLICATE_STUDENT =
   "An entry with this matric number has already been submitted. Open the personal link from your confirmation, or contact the Social Director.";
 
 const MAX_PHOTO_BYTES = 1_048_576;
+const RATE_WINDOW_SECONDS = 3_600;
+const QUESTIONNAIRE_IP_LIMIT = 30;
+const QUESTIONNAIRE_STUDENT_LIMIT = 3;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /**
@@ -117,28 +123,38 @@ export async function submitQuestionnaire(
   const ipHash = hashIp(ip);
   const userAgent = getUserAgent(requestHeaders);
 
-  const ipAllowed = await consumeRateLimit("questionnaire:ip", ipHash, 5, 3_600);
+  // Only completed submissions are counted against these limits (see the
+  // record calls after the inserts). Retrying after a form mistake, duplicate
+  // check or failed human check must not lock out the connection.
+  const ipAllowed = await checkRateLimit(
+    "questionnaire:ip",
+    ipHash,
+    QUESTIONNAIRE_IP_LIMIT,
+    RATE_WINDOW_SECONDS,
+  );
   if (!ipAllowed) {
     return {
       ok: false,
       error: {
         message:
-          "Too many attempts from this connection. Please try again in a little while.",
+          "Too many submissions from this connection. Please try again in a little while.",
       },
     };
   }
 
   const studentKey = hashIp(`student:${normalizeStudentId(input.studentId)}`);
-  const studentAllowed = await consumeRateLimit(
+  const studentAllowed = await checkRateLimit(
     "questionnaire:student",
     studentKey,
-    3,
-    3_600,
+    QUESTIONNAIRE_STUDENT_LIMIT,
+    RATE_WINDOW_SECONDS,
   );
   if (!studentAllowed) {
     return {
       ok: false,
-      error: { message: "Too many attempts for this matric number. Try again later." },
+      error: {
+        message: "Too many submissions for this matric number. Try again later.",
+      },
     };
   }
 
@@ -527,6 +543,11 @@ export async function submitQuestionnaire(
     console.error("[questionnaire] wrapped insert failed:", (error as Error).message);
     return { ok: false, error: { message: GENERIC_ERROR } };
   }
+
+  await Promise.all([
+    recordRateLimit("questionnaire:ip", ipHash),
+    recordRateLimit("questionnaire:student", studentKey),
+  ]);
 
   revalidatePath("/");
   revalidatePath("/awards");
