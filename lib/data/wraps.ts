@@ -79,6 +79,7 @@ export type WrapFilters = {
   consent?: string;
   flagged?: string;
   q?: string;
+  page?: number;
 };
 
 function statusOf(doc: WrappedDoc): WrapStatus {
@@ -196,72 +197,104 @@ async function loadWrapView(
 
 export async function listWraps(
   filters: WrapFilters = {},
-): Promise<{ rows: WrapListRow[]; configured: boolean }> {
+): Promise<{ rows: WrapListRow[]; configured: boolean; page: number; pageSize: number; total: number }> {
   const db = await getDb();
-  if (!db) return { rows: [], configured: false };
-
-  const [wraps, profiles, levels] = await Promise.all([
-    db
-      .collection<WrappedDoc>(COLLECTIONS.wrapped)
-      .find({})
-      .sort({ created_at: -1 })
-      .toArray(),
-    db.collection<ProfileDoc>(COLLECTIONS.profiles).find({}).toArray(),
-    db.collection<LevelDoc>(COLLECTIONS.levels).find({}).toArray(),
-  ]);
-
-  const profileById = new Map(profiles.map((profile) => [hex(profile._id), profile]));
-  const levelById = new Map(levels.map((level) => [hex(level._id), level]));
+  const pageSize = 25;
+  const page = Math.max(1, Math.floor(filters.page ?? 1));
+  if (!db) return { rows: [], configured: false, page, pageSize, total: 0 };
 
   const status = filters.status ?? "all";
   const level = filters.level ?? "all";
   const consent = filters.consent ?? "all";
   const flagged = filters.flagged ?? "all";
-  const q = (filters.q ?? "").trim().toLowerCase();
-
-  const rows: WrapListRow[] = [];
-  for (const wrapped of wraps) {
-    const profile = profileById.get(hex(wrapped.profile_id));
-    if (!profile) continue;
-    const profileLevel = levelById.get(hex(profile.academic_level_id));
-    const rowStatus = statusOf(wrapped);
-    const displayStatus = displayStatusOf(wrapped);
-    const hasConsent = Boolean(wrapped.publish_consent_at);
-    const isFlagged = Boolean(wrapped.flag_reason);
-    const displayName = displayNameOf(profile, wrapped);
-
-    if (status !== "all" && displayStatus !== status) continue;
-    if (level !== "all" && profileLevel?.code !== level) continue;
-    if (consent === "yes" && !hasConsent) continue;
-    if (consent === "no" && hasConsent) continue;
-    if (flagged === "yes" && !isFlagged) continue;
-    if (flagged === "no" && isFlagged) continue;
-    if (
-      q &&
-      !profile.full_name.toLowerCase().includes(q) &&
-      !displayName.toLowerCase().includes(q)
-    ) {
-      continue;
-    }
-
-    rows.push({
-      id: hex(wrapped._id),
-      participant_name: profile.full_name,
-      display_name: displayName,
-      level_label: profileLevel?.label ?? null,
-      alias: wrapped.publish_alias ?? null,
-      listing_status: rowStatus,
-      status: displayStatus,
-      publish_consent_at: iso(wrapped.publish_consent_at),
-      has_consent: hasConsent,
-      has_photos: Array.isArray(wrapped.photos) && wrapped.photos.length > 0,
-      flagged: isFlagged,
-      flag_reason: wrapped.flag_reason ?? null,
-      created_at: iso(wrapped.created_at),
-    });
+  const q = (filters.q ?? "").trim();
+  const match: Record<string, unknown> = {};
+  if (status !== "all") match.display_status = status;
+  if (level !== "all") match["level.code"] = level;
+  if (consent === "yes") match.has_consent = true;
+  if (consent === "no") match.has_consent = false;
+  if (flagged === "yes") match.flagged = true;
+  if (flagged === "no") match.flagged = false;
+  if (q) {
+    const safeQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    match.$or = [
+      { "profile.full_name": { $regex: safeQuery, $options: "i" } },
+      { display_name: { $regex: safeQuery, $options: "i" } },
+    ];
   }
 
-  return { rows, configured: true };
+  const result = await db.collection<WrappedDoc>(COLLECTIONS.wrapped).aggregate<{
+    rows: Array<{
+      _id: WrappedDoc["_id"];
+      profile: ProfileDoc;
+      level: LevelDoc | null;
+      display_name: string;
+      display_status: WrapDisplayStatus;
+      has_consent: boolean;
+      flagged: boolean;
+      flag_reason: string | null;
+      listing_status: WrapStatus;
+      publish_consent_at: Date | null;
+      photos?: WrappedDoc["photos"];
+      created_at: Date;
+    }>;
+    total: Array<{ count: number }>;
+  }>([
+    { $sort: { created_at: -1, _id: -1 } },
+    { $lookup: { from: COLLECTIONS.profiles, localField: "profile_id", foreignField: "_id", as: "profile" } },
+    { $unwind: "$profile" },
+    { $lookup: { from: COLLECTIONS.levels, localField: "profile.academic_level_id", foreignField: "_id", as: "level" } },
+    { $unwind: { path: "$level", preserveNullAndEmptyArrays: true } },
+    { $addFields: {
+      listing_status: { $ifNull: ["$listing_status", "private"] },
+      has_consent: { $ne: [{ $ifNull: ["$publish_consent_at", null] }, null] },
+      flagged: { $and: [{ $ne: [{ $ifNull: ["$flag_reason", null] }, null] }, { $ne: ["$flag_reason", ""] }] },
+      display_name: {
+        $cond: [
+          { $gt: [{ $strLenCP: { $trim: { input: { $ifNull: ["$publish_alias", ""] } } } }, 0] },
+          { $trim: { input: { $ifNull: ["$publish_alias", ""] } } },
+          { $arrayElemAt: [{ $split: ["$profile.full_name", " "] }, 0] },
+        ],
+      },
+      display_status: {
+        $switch: {
+          branches: [
+            { case: { $eq: ["$listing_status", "published"] }, then: "published" },
+            { case: { $eq: ["$listing_status", "hidden"] }, then: "hidden" },
+            { case: { $ne: [{ $ifNull: ["$unpublished_at", null] }, null] }, then: "unpublished" },
+          ],
+          default: "draft",
+        },
+      },
+    } },
+    ...(Object.keys(match).length ? [{ $match: match }] : []),
+    { $facet: {
+      rows: [{ $skip: (page - 1) * pageSize }, { $limit: pageSize }],
+      total: [{ $count: "count" }],
+    } },
+  ], { allowDiskUse: true }).toArray();
+
+  const pageResult = result[0];
+  const total = pageResult?.total[0]?.count ?? 0;
+  const rows = (pageResult?.rows ?? []).map((wrapped) => ({
+    id: hex(wrapped._id),
+    participant_name: wrapped.profile.full_name,
+    display_name: wrapped.display_name,
+    level_label: wrapped.level?.label ?? null,
+    alias: wrapped.display_name !== wrapped.profile.full_name.split(/\s+/)[0]
+      ? wrapped.display_name
+      : null,
+    listing_status: wrapped.listing_status,
+    status: wrapped.display_status,
+    publish_consent_at: iso(wrapped.publish_consent_at),
+    has_consent: wrapped.has_consent,
+    has_photos: Array.isArray(wrapped.photos) && wrapped.photos.length > 0,
+    flagged: wrapped.flagged,
+    flag_reason: wrapped.flag_reason,
+    created_at: iso(wrapped.created_at),
+  }));
+
+  return { rows, configured: true, page, pageSize, total };
 }
 
 export async function getWrapAdminView(

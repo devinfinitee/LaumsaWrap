@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { WrapsTable } from "@/components/admin/wraps-table";
@@ -20,6 +21,13 @@ const inputClass =
 const selectClass =
   "h-9 rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 text-[13px] text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
 
+function wrapsPageHref(filters: Record<string, string | number>) {
+  const query = new URLSearchParams(
+    Object.entries(filters).map(([key, value]) => [key, String(value)]),
+  );
+  return `/admin/wraps?${query.toString()}`;
+}
+
 export default async function AdminWrapsPage({
   searchParams,
 }: {
@@ -29,6 +37,7 @@ export default async function AdminWrapsPage({
     status?: string;
     consent?: string;
     flagged?: string;
+    page?: string;
   }>;
 }) {
   await requireAdminPage(["owner", "admin", "wrap_publisher"]);
@@ -39,9 +48,11 @@ export default async function AdminWrapsPage({
   const status = params.status ?? "all";
   const consent = params.consent ?? "all";
   const flagged = params.flagged ?? "all";
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
 
-  const [{ rows, configured }, levels] = await Promise.all([
-    listWraps({ q, level, status, consent, flagged }),
+  const [{ rows, configured, page: currentPage, pageSize, total }, levels] = await Promise.all([
+    listWraps({ q, level, status, consent, flagged, page }),
     getLevels(),
   ]);
 
@@ -140,6 +151,21 @@ export default async function AdminWrapsPage({
       </form>
 
       <WrapsTable rows={rows} />
+      {total > 0 ? (
+        <nav aria-label="Wrapped cards pages" className="flex items-center justify-between gap-3">
+          <p className="text-[12px] text-on-surface-variant">
+            Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, total)} of {total}
+          </p>
+          <div className="flex gap-2">
+            {currentPage > 1 ? (
+              <Link href={wrapsPageHref({ q, level, status, consent, flagged, page: currentPage - 1 })} className="rounded-md border border-outline-variant px-3 py-2 text-[12px] hover:bg-surface-container-low">Previous</Link>
+            ) : null}
+            {currentPage * pageSize < total ? (
+              <Link href={wrapsPageHref({ q, level, status, consent, flagged, page: currentPage + 1 })} className="rounded-md border border-outline-variant px-3 py-2 text-[12px] hover:bg-surface-container-low">Next</Link>
+            ) : null}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }

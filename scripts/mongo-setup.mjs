@@ -164,6 +164,10 @@ async function main() {
     db.collection("wrapped").createIndex({ profile_id: 1 }, { unique: true }),
     db.collection("wrapped").createIndex({ submission_id: 1 }, { unique: true }),
     db.collection("wrapped").createIndex({ token_hash: 1 }, { unique: true }),
+    db.collection("wrapped").createIndex(
+      { created_at: -1, _id: -1 },
+      { name: "wrapped_created_at_id_desc" },
+    ),
     db.collection("announcements").createIndex({ is_published: 1, published_at: -1 }),
     db.collection("audit_logs").createIndex({ created_at: -1 }),
     db.collection("audit_logs").createIndex({ entity_type: 1, entity_id: 1 }),
