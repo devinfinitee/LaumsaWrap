@@ -180,6 +180,7 @@ async function main() {
     // Wrapped cards hold slides and inline photos. Each document is large, so
     // sorting them without an index blows the 32 MB sort memory limit.
     db.collection("wrapped").createIndex({ created_at: -1 }),
+    db.collection("wrapped").createIndex({ updated_at: -1 }),
     db.collection("wrapped").createIndex({ listing_status: 1, published_at: -1 }),
     db.collection("announcements").createIndex({ is_published: 1, published_at: -1 }),
     db.collection("audit_logs").createIndex({ created_at: -1 }),
