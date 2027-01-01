@@ -157,9 +157,17 @@ async function main() {
       { unique: true },
     ),
     db.collection("nominations").createIndex({ category_id: 1 }),
+    // Nominations carry a photo per row, so the admin list must not sort the
+    // whole collection in memory (Mongo caps an unindexed sort at 32 MB).
+    db.collection("nominations").createIndex({ created_at: -1 }),
     db.collection("nominees").createIndex({ category_id: 1, status: 1 }),
     db.collection("appreciations").createIndex({ moderation_status: 1, created_at: -1 }),
     db.collection("appreciations").createIndex({ visibility: 1, moderation_status: 1 }),
+    db.collection("appreciations").createIndex({
+      recipient_profile_id: 1,
+      moderation_status: 1,
+      created_at: -1,
+    }),
     db.collection("votes").createIndex(
       { voter_profile_id: 1, category_id: 1 },
       { unique: true },
@@ -169,6 +177,10 @@ async function main() {
     db.collection("wrapped").createIndex({ profile_id: 1 }, { unique: true }),
     db.collection("wrapped").createIndex({ submission_id: 1 }, { unique: true }),
     db.collection("wrapped").createIndex({ token_hash: 1 }, { unique: true }),
+    // Wrapped cards hold slides and inline photos. Each document is large, so
+    // sorting them without an index blows the 32 MB sort memory limit.
+    db.collection("wrapped").createIndex({ created_at: -1 }),
+    db.collection("wrapped").createIndex({ listing_status: 1, published_at: -1 }),
     db.collection("announcements").createIndex({ is_published: 1, published_at: -1 }),
     db.collection("audit_logs").createIndex({ created_at: -1 }),
     db.collection("audit_logs").createIndex({ entity_type: 1, entity_id: 1 }),
